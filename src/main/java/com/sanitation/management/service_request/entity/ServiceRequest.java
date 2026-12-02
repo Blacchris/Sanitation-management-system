@@ -1,13 +1,17 @@
 package com.sanitation.management.service_request.entity;
 
 
+import com.sanitation.management.admin.entity.Administrator;
+import com.sanitation.management.customer.entity.Customer;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
@@ -15,7 +19,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.math.BigInteger;
 import java.time.LocalDateTime;
 
 @AllArgsConstructor
@@ -31,9 +34,9 @@ public class ServiceRequest {
     @Column(name ="service_request_id")
     private Long id;
 
-    @ManyToOne
-    @Column(name = "customer_id", nullable = false)
-    private BigInteger customerId;
+    @ManyToOne(fetch = FetchType.LAZY,optional = false)
+    @JoinColumn(name = "customer_id", nullable = false)
+    private Customer customerId;
 
     @Enumerated(EnumType.STRING)
     @Column(name="service_type", nullable = false)
@@ -42,9 +45,9 @@ public class ServiceRequest {
     @Column(name = "description", length = 50)
     private String description;
 
-    @ManyToOne
-    @Column(name = "district_id", nullable = false)
-    private BigInteger districtId;
+    @ManyToOne(fetch = FetchType.LAZY,optional = false)
+    @JoinColumn(name = "district_id", nullable = false)
+    private GhanaDistrict districtId;
 
     @Column(name = "address", nullable = false,length = 50)
     private String address;
@@ -56,8 +59,9 @@ public class ServiceRequest {
     @Enumerated(EnumType.STRING)
    private ServiceRequestStatus serviceRequestStatus;
 
-    @Column(name = "decided_by_adminId",nullable = false)
-    private BigInteger decidedByAdminId;
+    @ManyToOne(fetch = FetchType.LAZY,optional = false)
+    @JoinColumn(name = "Administrator_Id",nullable = false)
+    private Administrator decidedByAdminId;
 
     @Column(name = "decided_at", nullable = false)
     private LocalDateTime decidedAt;
