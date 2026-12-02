@@ -60,7 +60,7 @@ public class ServiceRequest {
    private ServiceRequestStatus serviceRequestStatus;
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
-    @JoinColumn(name = "Administrator_Id",nullable = false)
+    @JoinColumn(name = "administrator_Id")
     private Administrator decidedByAdminId;
 
     @Column(name = "decided_at", nullable = false)
