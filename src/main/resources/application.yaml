@@ -1,0 +1,23 @@
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: sanitation-management-system
+    access-token-ttl: 15m
+
+  bootstrap-admin:
+    email: ${BOOTSTRAP_ADMIN_EMAIL}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD}
+    first-name: ${BOOTSTRAP_ADMIN_FIRST_NAME:Blac}
+    last-name: ${BOOTSTRAP_ADMIN_LAST_NAME:Chris}
+
+brevo:
+  api-key: ${BREVO_API_KEY}
+  email:
+    sender-email: ${BREVO_SENDER_EMAIL}
+    sender-name: ${BREVO_SENDER_NAME:Backend-dev}
+
+sms:
+  sender: Sanitation
+  default-country-code: "233"
+
