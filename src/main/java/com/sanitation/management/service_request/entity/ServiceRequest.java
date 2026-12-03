@@ -14,10 +14,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -27,6 +25,7 @@ import java.time.LocalDateTime;
 @Setter
 @Entity
 @Table
+@Builder
 public class ServiceRequest {
 
     @Id
@@ -52,12 +51,12 @@ public class ServiceRequest {
     @Column(name = "address", nullable = false,length = 50)
     private String address;
 
-    @Column(name="preferred_date")
+    @Column(name="preferred_date", nullable = false)
     private LocalDateTime preferredDate;
 
     @Column(name = "service_request_status", nullable = false)
     @Enumerated(EnumType.STRING)
-   private ServiceRequestStatus serviceRequestStatus;
+   private ServiceRequestStatus serviceRequestStatus = ServiceRequestStatus.AWAITING_CUSTOMER_RESPONSE;
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "administrator_Id")

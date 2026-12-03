@@ -1,8 +1,7 @@
 package com.sanitation.management.service_qoutation.entity;
 
 public enum ServiceQuotationStatus {
-    PENDING,
+    AWAITING_CUSTOMER_RESPONSE,
     ACCEPTED,
-    REJECTED,
-    EXPIRED
+    REJECTED
 }
