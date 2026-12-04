@@ -1,9 +1,13 @@
 package com.sanitation.management.service_qoutation.repository;
 
 import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
+import com.sanitation.management.service_request.entity.ServiceRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface ServiceQuotationRepository extends JpaRepository<ServiceQuotation, Long> {
+   Optional<ServiceQuotation> findByServiceRequest(ServiceRequest request);
 }

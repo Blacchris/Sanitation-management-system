@@ -1,5 +1,6 @@
 package com.sanitation.management.service_qoutation.entity;
 
+import com.sanitation.management.service_request.entity.ServiceRequest;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,8 +22,9 @@ public class ServiceQuotation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "service_request_id", nullable = false)
-    private Long serviceRequestId;
+    @OneToOne
+    @JoinColumn(name = "service_request_id", nullable = false)
+    private ServiceRequest serviceRequest;
 
     @Column(name = "amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
@@ -32,7 +34,7 @@ public class ServiceQuotation {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private ServiceQuotationStatus status;
+    private ServiceQuotationStatus status = ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

@@ -1,6 +1,7 @@
 package com.sanitation.management.service_request.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
 
 @Entity
 @Table(
@@ -9,6 +10,7 @@ import jakarta.persistence.*;
                 @UniqueConstraint(columnNames = {"name", "region_id"})
         }
 )
+@Getter
 public class GhanaDistrict {
 
     @Id
