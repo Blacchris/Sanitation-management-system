@@ -16,7 +16,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.*;
 
-
 import java.time.LocalDateTime;
 
 @AllArgsConstructor
@@ -35,7 +34,7 @@ public class ServiceRequest {
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "customer_id", nullable = false)
-    private Customer customerId;
+    private Customer customer;
 
     @Enumerated(EnumType.STRING)
     @Column(name="service_type", nullable = false)
@@ -46,7 +45,7 @@ public class ServiceRequest {
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "district_id", nullable = false)
-    private GhanaDistrict districtId;
+    private GhanaDistrict district;
 
     @Column(name = "address", nullable = false,length = 50)
     private String address;
@@ -56,11 +55,11 @@ public class ServiceRequest {
 
     @Column(name = "service_request_status", nullable = false)
     @Enumerated(EnumType.STRING)
-   private ServiceRequestStatus serviceRequestStatus = ServiceRequestStatus.AWAITING_CUSTOMER_RESPONSE;
+   private ServiceRequestStatus serviceRequestStatus = ServiceRequestStatus.PENDING;
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "administrator_Id")
-    private Administrator decidedByAdminId;
+    private Administrator administrator;
 
     @Column(name = "decided_at", nullable = false)
     private LocalDateTime decidedAt;
