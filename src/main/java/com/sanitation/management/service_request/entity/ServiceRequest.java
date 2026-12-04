@@ -55,8 +55,7 @@ public class ServiceRequest {
 
     @Column(name = "service_request_status", nullable = false)
     @Enumerated(EnumType.STRING)
-    @Builder.Default
-   private ServiceRequestStatus serviceRequestStatus = ServiceRequestStatus.PENDING;
+   private ServiceRequestStatus serviceRequestStatus = ServiceRequestStatus.AWAITING_CUSTOMER_RESPONSE;
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "administrator_Id")

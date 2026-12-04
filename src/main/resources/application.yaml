@@ -11,6 +11,12 @@ app:
     first-name: ${BOOTSTRAP_ADMIN_FIRST_NAME:Blac}
     last-name: ${BOOTSTRAP_ADMIN_LAST_NAME:Chris}
 
+paystack:
+  secret-key: "sk_test_cce9585ec8f7a4dba338f495470ea3e6f4afe44c"
+  callback-url: "http://localhost:8080/api/v1/payment/status"
+
+
+
 brevo:
   api-key: ${BREVO_API_KEY}
   email:
