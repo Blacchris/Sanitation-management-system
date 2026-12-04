@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ServiceQuotationRepository extends JpaRepository<ServiceQuotation, Long> {
+    boolean existsByServiceRequestId(Long serviceRequestId);
 }
