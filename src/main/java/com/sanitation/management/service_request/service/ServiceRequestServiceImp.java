@@ -62,6 +62,7 @@ implements ServiceRequestService {
     public AdminServiceRequestResponse getCustomerRequest(Long id) {
 
         var serviceRequest = serviceRequestRepository.findById(id)
+
                 .orElseThrow(() -> new RuntimeException("request not found"));
 
         return adminServiceRequestResponse(serviceRequest);
@@ -205,6 +206,7 @@ implements ServiceRequestService {
     private void validateRequest(ServiceRequest request) {
 
         if (request.getServiceRequestStatus() == ServiceRequestStatus.COMPLETED) {
+            //todo:
             throw new RuntimeException("Cannot modify completed request");
         }
     }
@@ -219,6 +221,7 @@ implements ServiceRequestService {
                 //todo:
                 throw new RuntimeException("admin id cannot be null ");
             }
+            //todo:
             var admin = administratorRepository.findById(adminServiceRequest.administratorId())
                     .orElseThrow(()-> new RuntimeException("admin not found"));
 
