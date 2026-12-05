@@ -34,7 +34,7 @@ public class ServiceQuotation {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private ServiceQuotationStatus status = ServiceQuotationStatus.PENDING_CUSTOMER_RESPONSE;
+    private ServiceQuotationStatus status = ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
