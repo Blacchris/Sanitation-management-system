@@ -4,12 +4,10 @@ package com.sanitation.management.service_request.service;
 
 import com.sanitation.management.admin.entity.Administrator;
 import com.sanitation.management.admin.repository.AdministratorRepository;
-import com.sanitation.management.common.exception.AdministratorIdRequiredException;
-import com.sanitation.management.common.exception.AdministratorNotFoundException;
-import com.sanitation.management.common.exception.CompletedServiceRequestModificationException;
 import com.sanitation.management.common.exception.CustomerNotFoundException;
 import com.sanitation.management.common.exception.DistrictNotFoundException;
 import com.sanitation.management.common.exception.InvalidPrefferedDateException;
+import com.sanitation.management.common.exception.InvalidServiceRequestException;
 import com.sanitation.management.common.exception.RejectionReasonRequiredException;
 import com.sanitation.management.common.exception.ServiceRequestNotFoundException;
 import com.sanitation.management.customer.entity.Customer;
@@ -28,15 +26,11 @@ import com.sanitation.management.service_request.entity.ServiceRequest;
 import com.sanitation.management.service_request.entity.ServiceRequestStatus;
 import com.sanitation.management.service_request.repository.GhanaDistrictRepository;
 import com.sanitation.management.service_request.repository.ServiceRequestRepository;
-import lombok.var;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-
-
-import java.time.Clock;
 import java.time.LocalDateTime;
 @Service
 @RequiredArgsConstructor
@@ -108,8 +102,8 @@ implements ServiceRequestService {
 
         var next = request.serviceRequestStatus();
         if(!serviceRequest.getServiceRequestStatus().canMoveTo(next)){
-            //todo:
-         throw new RuntimeException("cannot move from "+ serviceRequest.getServiceRequestStatus() + " to " + next);
+
+         throw new InvalidServiceRequestException("cannot move from "+ serviceRequest.getServiceRequestStatus() + " to " + next);
         }
 
         var now = LocalDateTime.now();
@@ -125,10 +119,8 @@ implements ServiceRequestService {
                  serviceRequest.setDecidedAt(now);
             }
             case IN_PROGRESS -> {}
-            case COMPLETED -> {
-                serviceRequest.setCompletedAt(now);
+            case COMPLETED -> serviceRequest.setCompletedAt(now);
 
-            }
             default -> throw new RuntimeException("status cannot be found here");
         }
 
@@ -145,7 +137,7 @@ return toAdminResponse(serviceRequest);
                 .orElseThrow(() -> new ServiceRequestNotFoundException("service request not found"));
 
          quotationRepository.findByServiceRequest(serviceRequest)
-                .ifPresent(q-> quotationRepository.delete(q));
+                .ifPresent(quotationRepository::delete);
 
         serviceRequestRepository.delete(serviceRequest);
 
@@ -225,81 +217,6 @@ return toAdminResponse(serviceRequest);
                 customer.getEmail(),
                 customer.getPhoneNumber());
     }
-//
-//    private void validateRequest(ServiceRequest request) {
-//
-//        if (request.getServiceRequestStatus() == ServiceRequestStatus.COMPLETED) {
-//
-//            throw new CompletedServiceRequestModificationException("Cannot modify completed request");
-//        }
-//    }
-
-//    private void updateRequestStatus(UpdateStatusDto updateStatusDto, Long id, Long adminId) {
-//        var serviceRequestStatus = updateStatusDto.serviceRequestStatus();
-//
-//        if (updateStatusDto.serviceRequestStatus() != null &&
-//                updateStatusDto.serviceRequestStatus() != serviceRequest.getServiceRequestStatus()) {
-//
-//            if (updateStatusDto.administratorId() == null) {
-//
-//                throw new AdministratorIdRequiredException("admin id cannot be null ");
-//            }
-//
-//            var admin = administratorRepository.findById(updateStatusDto.administratorId())
-//                    .orElseThrow(()-> new AdministratorNotFoundException("admin not found"));
-//
-//            serviceRequest.setServiceRequestStatus(serviceRequestStatus);
-//            serviceRequest.setAdministrator(admin);
-//
-//        }
-//
-//    }
-
-
-//    private void handleRejection(UpdateStatusDto updateStatusDto, ServiceRequest serviceRequest) {
-//        var rejectionReason = updateStatusDto.rejectionReason() == null ?
-//                null : updateStatusDto.rejectionReason().trim();
-//
-//        if (updateStatusDto.serviceRequestStatus() == ServiceRequestStatus.REJECTED &&
-//                (rejectionReason == null || rejectionReason.isBlank())) {
-//
-//            throw new RejectionReasonRequiredException("rejection reason can not be null");
-//        }
-//
-//
-//        if (updateStatusDto.serviceRequestStatus() != null && updateStatusDto.serviceRequestStatus() != ServiceRequestStatus.REJECTED) {
-//            serviceRequest.setRejectionReason(null);
-//
-//        }
-//
-//        if(updateStatusDto.serviceRequestStatus() == ServiceRequestStatus.REJECTED){
-//            serviceRequest.setRejectionReason(rejectionReason);
-//        }
-//
-//    }
-
-//    private void updateTimeStamps(ServiceRequest serviceRequest, UpdateStatusDto updateStatusDto, boolean statusChange) {
-//
-//        if (updateStatusDto.serviceRequestStatus() != null ) {
-//            if (updateStatusDto.serviceRequestStatus() == ServiceRequestStatus.COMPLETED) {
-//                var completedAt = LocalDateTime.now();
-//                serviceRequest.setCompletedAt(completedAt);
-//            }
-//
-//                if (statusChange && (updateStatusDto.serviceRequestStatus() == ServiceRequestStatus.REJECTED ||
-//                        updateStatusDto.serviceRequestStatus() == ServiceRequestStatus.SCHEDULED
-//                )) {
-//                    var decidedAt = LocalDateTime.now();
-//                    serviceRequest.setDecidedAt(decidedAt);
-//
-//                }
-//
-//
-//        }
-//        LocalDateTime updatedAt = LocalDateTime.now();
-//        serviceRequest.setUpdatedAt(updatedAt);
-//    }
-
 
 
     private AdminResponse buildAdminResponse(Administrator administrator){
