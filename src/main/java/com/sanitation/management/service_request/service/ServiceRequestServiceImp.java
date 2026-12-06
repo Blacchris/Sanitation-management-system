@@ -6,7 +6,7 @@ import com.sanitation.management.admin.entity.Administrator;
 import com.sanitation.management.admin.repository.AdministratorRepository;
 import com.sanitation.management.common.exception.CustomerNotFoundException;
 import com.sanitation.management.common.exception.DistrictNotFoundException;
-import com.sanitation.management.common.exception.InvalidPrefferedDateException;
+import com.sanitation.management.common.exception.InvalidPreferredDateException;
 import com.sanitation.management.common.exception.InvalidServiceRequestException;
 import com.sanitation.management.common.exception.RejectionReasonRequiredException;
 import com.sanitation.management.common.exception.ServiceRequestNotFoundException;
@@ -121,7 +121,7 @@ implements ServiceRequestService {
             case IN_PROGRESS -> {}
             case COMPLETED -> serviceRequest.setCompletedAt(now);
 
-            default -> throw new RuntimeException("status cannot be found here");
+            default -> throw new InvalidServiceRequestException("status cannot be found here");
         }
 
         serviceRequest.setServiceRequestStatus(next);
@@ -148,7 +148,7 @@ return toAdminResponse(serviceRequest);
 
         if(dateTime.isBefore(LocalDateTime.now())){
 
-            throw new InvalidPrefferedDateException("date can not be in the past");
+            throw new InvalidPreferredDateException("date can not be in the past");
         }
 
     }
