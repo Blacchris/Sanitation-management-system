@@ -3,6 +3,7 @@ package com.sanitation.management.service_qoutation.dto;
 
 import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
 import com.sanitation.management.service_qoutation.entity.ServiceQuotationStatus;
+import com.sanitation.management.service_request.entity.ServiceRequest;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -10,8 +11,10 @@ import java.math.BigDecimal;
 
 @Getter
 @AllArgsConstructor
-public class ServiceQuotationEntityDto {
+public class ServiceQuotationDetailResponseDto {
     private Long id;
+
+    private Long customerId;
 
     private Long serviceRequestId;
 
@@ -19,15 +22,17 @@ public class ServiceQuotationEntityDto {
 
     private String description;
 
-    private String status;
+    private ServiceQuotationStatus status;
 
 
-    public ServiceQuotationEntityDto(ServiceQuotation quotation) {
+    public ServiceQuotationDetailResponseDto(ServiceQuotation quotation) {
+        ServiceRequest serviceRequest = quotation.getServiceRequest();
         this.id = quotation.getId();
+        this.customerId = serviceRequest.getCustomer().getId();
         this.serviceRequestId = quotation.getServiceRequest().getId();
         this.amount = quotation.getAmount();
         this.description = quotation.getDescription();
-        this.status = quotation.getStatus().toString();
+        this.status = quotation.getStatus();
 
     }
 }

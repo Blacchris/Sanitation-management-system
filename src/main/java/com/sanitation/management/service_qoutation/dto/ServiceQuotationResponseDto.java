@@ -1,13 +1,13 @@
 package com.sanitation.management.service_qoutation.dto;
 
-import jakarta.validation.constraints.NotBlank;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
+import com.sanitation.management.service_qoutation.entity.ServiceQuotationStatus;
 
-@Getter
-@AllArgsConstructor
-public class ServiceQuotationResponseDto {
-    String message;
-}
+import java.math.BigDecimal;
+public record ServiceQuotationResponseDto(
+        Long id,
+        Long serviceRequestId,
+        String description,
+        BigDecimal amount,
+        ServiceQuotationStatus status
+){}

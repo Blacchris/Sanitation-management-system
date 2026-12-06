@@ -19,7 +19,7 @@ public class ServiceQuotationRequestDto {
 
     @NotNull
     @Positive
-    @Digits(integer = 10, fraction = 2)
+    @Digits(integer = 8, fraction = 2)
     private BigDecimal amount;
     @Nullable
     private String description;
