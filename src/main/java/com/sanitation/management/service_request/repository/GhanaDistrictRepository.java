@@ -17,4 +17,5 @@ public interface GhanaDistrictRepository
             String name,
             Long regionId
     );
+
 }

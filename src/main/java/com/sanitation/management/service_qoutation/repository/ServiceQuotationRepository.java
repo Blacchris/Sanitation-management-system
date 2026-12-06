@@ -2,6 +2,7 @@ package com.sanitation.management.service_qoutation.repository;
 
 import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
 import org.springframework.data.jpa.repository.EntityGraph;
+import com.sanitation.management.service_request.entity.ServiceRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,4 +19,5 @@ public interface ServiceQuotationRepository extends JpaRepository<ServiceQuotati
     @EntityGraph(attributePaths = {"serviceRequest", "serviceRequest.customer"})
     @Query("SELECT q FROM ServiceQuotation q WHERE q.id = :id")
     Optional<ServiceQuotation> findByIdWithDetails(@Param("id") Long id);
+   Optional<ServiceQuotation> findByServiceRequest(ServiceRequest request);
 }

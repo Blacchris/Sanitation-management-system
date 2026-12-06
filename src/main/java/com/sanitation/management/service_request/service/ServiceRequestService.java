@@ -1,21 +1,25 @@
 package com.sanitation.management.service_request.service;
 
-import com.sanitation.management.service_request.dto.AdminServiceRequest;
+import com.sanitation.management.service_request.dto.UpdateStatusDto;
 import com.sanitation.management.service_request.dto.AdminServiceRequestResponse;
-import com.sanitation.management.service_request.dto.CustomerCreateServiceRequestDto;
+import com.sanitation.management.service_request.dto.CreateServiceRequestDto;
 import com.sanitation.management.service_request.dto.CustomerServiceRequestResponse;
+import com.sanitation.management.service_request.dto.ServiceRequestSummary;
+import com.sanitation.management.service_request.entity.ServiceRequestStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
-import java.util.List;
 
 public interface ServiceRequestService {
 
-    CustomerServiceRequestResponse createServiceRequest(CustomerCreateServiceRequestDto request);
+    CustomerServiceRequestResponse createServiceRequest(CreateServiceRequestDto request);
 
-    AdminServiceRequestResponse getCustomerRequest(Long id);
+    AdminServiceRequestResponse getCustomerRequestById(Long id);
 
-    List<AdminServiceRequestResponse> getAllCustomerRequest();
+  Page<ServiceRequestSummary> getAllCustomerRequest(ServiceRequestStatus status, Pageable pageable);
 
-    AdminServiceRequestResponse updateCustomerRequest(AdminServiceRequest request);
+    AdminServiceRequestResponse updateCustomerRequest(UpdateStatusDto request, Long id,Long adminId);
 
+    void deleteCustomerRequest(Long id);
 
 }
