@@ -12,7 +12,7 @@ import com.sanitation.management.common.exception.RejectionReasonRequiredExcepti
 import com.sanitation.management.common.exception.ServiceRequestNotFoundException;
 import com.sanitation.management.customer.entity.Customer;
 import com.sanitation.management.customer.repository.CustomerRepository;
-import com.sanitation.management.service_qoutation.repository.ServiceQuotationRepository;
+import com.sanitation.management.service_quotation.repository.ServiceQuotationRepository;
 import com.sanitation.management.service_request.dto.AdminResponse;
 import com.sanitation.management.service_request.dto.UpdateStatusDto;
 import com.sanitation.management.service_request.dto.AdminServiceRequestResponse;
