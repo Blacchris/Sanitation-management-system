@@ -32,34 +32,34 @@ public class ServiceQuotationController {
     }
 
 
-    @GetMapping("/get/{serviceQuotationId}")
+    @GetMapping("/{serviceQuotationId}")
     public ServiceQuotationDetailResponseDto getServiceQuotation(@PathVariable @NotNull Long serviceQuotationId){
          return serviceQuotationService.getServiceQuotation(serviceQuotationId);
     }
 
-    @DeleteMapping("/delete/{serviceQuotationId}")
+    @DeleteMapping("/{serviceQuotationId}")
     public MessageResponseDto deleteServiceQuotation(@PathVariable @NotNull Long serviceQuotationId){
          return serviceQuotationService.deleteServiceQuotation(serviceQuotationId);
     }
 
-    @PutMapping("/update/{serviceQuotationId}")
+    @PutMapping("/{serviceQuotationId}")
     public MessageResponseDto updateServiceQuotation(@PathVariable @NotNull Long serviceQuotationId ,@RequestBody @Valid ServiceQuotationRequestDto request){
          return serviceQuotationService.updateServiceQuotation(serviceQuotationId ,request);
     }
 
-    @PutMapping("/update/amount/{serviceQuotationId}/{amount}")
+    @PatchMapping("/amount/{serviceQuotationId}/{amount}")
     public MessageResponseDto updateServiceQuotationAmount(
             @PathVariable @NotNull Long serviceQuotationId ,
             @PathVariable @Positive @Digits(integer = 8,fraction = 2) BigDecimal amount){
          return serviceQuotationService.updateServiceQuotationAmount(serviceQuotationId ,amount);
     }
 
-    @PutMapping("/update/description/{serviceQuotationId}/{description}")
+    @PatchMapping("/description/{serviceQuotationId}/{description}")
     public MessageResponseDto updateServiceQuotationDescription(@PathVariable @NotNull Long serviceQuotationId ,@PathVariable String description){
          return serviceQuotationService.updateServiceQuotationDescription(serviceQuotationId ,description);
     }
 
-    @PutMapping("/update/status/{serviceQuotationId}/{status}")
+    @PatchMapping("/status/{serviceQuotationId}/{status}")
     public MessageResponseDto updateServiceQuotationStatus(@PathVariable @NotNull Long serviceQuotationId ,@PathVariable @Valid ServiceQuotationStatus status){
 
          return serviceQuotationService.updateServiceQuotationStatus(serviceQuotationId ,status);
