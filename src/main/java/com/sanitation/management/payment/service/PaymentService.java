@@ -1,12 +1,15 @@
 package com.sanitation.management.payment.service;
 
 
+import com.sanitation.management.common.exception.PaymentNotFoundException;
 import com.sanitation.management.customer.entity.Customer;
 import com.sanitation.management.customer.repository.CustomerRepository;
 import com.sanitation.management.payment.dto.InitiatePaymentResponse;
 import com.sanitation.management.payment.dto.PaymentRequestDTO;
+import com.sanitation.management.payment.dto.PaymentStatusResponse;
 import com.sanitation.management.payment.entity.Payment;
 import com.sanitation.management.payment.entity.PaymentAmountUtils;
+import com.sanitation.management.payment.entity.PaymentInitializationStatus;
 import com.sanitation.management.payment.repository.PaymentRepository;
 import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
 import com.sanitation.management.service_qoutation.entity.ServiceQuotationStatus;
@@ -30,7 +33,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepo;
     private final CustomerRepository customerRepo;
 
-    public void initiatePayment(long customerId, PaymentRequestDTO req) {
+    public InitiatePaymentResponse initiatePayment(long customerId, PaymentRequestDTO req) {
 
         Customer customer = customerRepo.findById(customerId)
                 .orElseThrow(() -> new RuntimeException("Customer with this id: " + customerId + " cannot be found"));
@@ -70,9 +73,23 @@ public class PaymentService {
                 .build();
 
         paymentRepo.saveAndFlush(payment);
+
+        return new InitiatePaymentResponse(reference);
     }
 
 
+    public PaymentStatusResponse paymentStatus(long customerId, String reference) {
+
+        Payment payment = paymentRepo.findByReferenceAndCustomerId(reference,customerId)
+                .orElseThrow(() -> new PaymentNotFoundException("Payment initiation not found"));
+
+        return new PaymentStatusResponse(
+                reference,
+                payment.getPaymentInitializationStatus(),
+                payment.getAuthorizationUrl(),
+                payment.getFailureReason()
+        );
+    }
 
 
 

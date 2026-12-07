@@ -121,7 +121,7 @@ public class AuthService {
         pendingRegistrationRepository.delete(pending);
 
         return AuthResponse.of(
-                jwtService.generateAccessToken(customer.getId(), customer.getEmail(), Role.CUSTOMER),
+                jwtService.generateAccessToken(customer.getId(), Role.CUSTOMER),
                 AccountSummary.from(customer));
     }
 
@@ -135,7 +135,7 @@ public class AuthService {
                 .orElseThrow(InvalidCredentialsException::new);
 
         return AuthResponse.of(
-                jwtService.generateAccessToken(customer.getId(), customer.getEmail(), Role.CUSTOMER),
+                jwtService.generateAccessToken(customer.getId(), Role.CUSTOMER),
                 AccountSummary.from(customer));
     }
 
@@ -150,7 +150,7 @@ public class AuthService {
         }
 
         return AuthResponse.of(
-                jwtService.generateAccessToken(admin.getId(), admin.getEmail(), Role.ADMIN),
+                jwtService.generateAccessToken(admin.getId(), Role.ADMIN),
                 AccountSummary.from(admin));
     }
 

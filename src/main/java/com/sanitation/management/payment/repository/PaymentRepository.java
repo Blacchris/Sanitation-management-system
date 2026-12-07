@@ -22,4 +22,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findAllByPaymentInitializationStatus(
             @Param("status") PaymentInitializationStatus status
     );
+
+    Optional<Payment> findByReferenceAndCustomerId(String reference, Long customerId);
 }

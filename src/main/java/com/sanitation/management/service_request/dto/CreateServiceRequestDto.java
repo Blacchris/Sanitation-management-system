@@ -13,11 +13,11 @@ public record CreateServiceRequestDto(
         @NotNull
         Long customerId,
 
-         @NotNull(message = "service type needed")
-         ServiceType serviceType,
+        @NotNull(message = "service type needed")
+        ServiceType serviceType,
 
-         @Size(max = 50 , message = "not more than 50")
-         String description,
+        @Size(max = 50 , message = "not more than 50")
+        String description,
 
 
         @NotNull(message="district required")
