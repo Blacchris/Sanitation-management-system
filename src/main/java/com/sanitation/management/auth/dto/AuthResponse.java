@@ -14,7 +14,7 @@ public class AuthResponse {
     private final AccountSummary user;
 
     public static AuthResponse of(AccessToken token, AccountSummary account) {
-        return new AuthResponse("Bearer", token.getValue(), token.getExpiresInSeconds(), account);
+        return new AuthResponse("Bearer", token.getToken(), token.getExpiresInSeconds(), account);
     }
 
     @Override

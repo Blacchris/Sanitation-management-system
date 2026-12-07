@@ -47,24 +47,17 @@ implements ServiceRequestService {
     @Override
     public CustomerServiceRequestResponse createServiceRequest(CreateServiceRequestDto request) {
 
-
-        validateServiceRequest(request.preferredDate());
-
-
+        if(request.preferredDate().isBefore(LocalDateTime.now())){
+            throw new InvalidPrefferedDateException("date can not be in the past");
+        }
 
         var customer = customerRepository.findById(request.customerId())
                 .orElseThrow(() -> new CustomerNotFoundException("customer not available"));
 
-
         var ghanaDistrict = ghanaDistrictRepository.findById(request.districtId())
                 .orElseThrow(() -> new DistrictNotFoundException("district not found"));
 
-
         var newService = toEntity(request,customer,ghanaDistrict);
-
-
-
-
 
         serviceRequestRepository.save(newService);
 
@@ -75,9 +68,7 @@ implements ServiceRequestService {
     @Override
     @Transactional
     public AdminServiceRequestResponse getCustomerRequestById(Long id) {
-
         var serviceRequest = serviceRequestRepository.findWithDetailsById(id)
-
                 .orElseThrow(() -> new ServiceRequestNotFoundException("service request not found"));
 
         return toAdminResponse(serviceRequest);
@@ -126,17 +117,17 @@ implements ServiceRequestService {
 
         serviceRequest.setServiceRequestStatus(next);
         serviceRequest.setUpdatedAt(now);
-return toAdminResponse(serviceRequest);
+        return toAdminResponse(serviceRequest);
     }
 
     @Transactional
     @Override
     public void deleteCustomerRequest(Long id) {
-        var serviceRequest = serviceRequestRepository.findById(id)
 
+        var serviceRequest = serviceRequestRepository.findById(id)
                 .orElseThrow(() -> new ServiceRequestNotFoundException("service request not found"));
 
-         quotationRepository.findByServiceRequest(serviceRequest)
+        quotationRepository.findByServiceRequest(serviceRequest)
                 .ifPresent(quotationRepository::delete);
 
         serviceRequestRepository.delete(serviceRequest);
@@ -144,14 +135,6 @@ return toAdminResponse(serviceRequest);
     }
 
 
-    private void validateServiceRequest(LocalDateTime dateTime){
-
-        if(dateTime.isBefore(LocalDateTime.now())){
-
-            throw new InvalidPrefferedDateException("date can not be in the past");
-        }
-
-    }
 
     private ServiceRequest toEntity(CreateServiceRequestDto request, Customer customer, GhanaDistrict ghanaDistrict){
         return ServiceRequest.builder()
@@ -176,7 +159,6 @@ return toAdminResponse(serviceRequest);
     }
 
     private DistrictResponseDto buildDistrictResponse(GhanaDistrict district) {
-
         return new DistrictResponseDto(
                 district.getId(),
                 district.getName(),
@@ -185,9 +167,10 @@ return toAdminResponse(serviceRequest);
     }
 
     private AdminServiceRequestResponse toAdminResponse(ServiceRequest request) {
+
         var customer = buildCustomerResponse(request);
-       var district = buildDistrictResponse(request.getDistrict());
-       var administrator = buildAdminResponse(request.getAdministrator());
+        var district = buildDistrictResponse(request.getDistrict());
+        var administrator = buildAdminResponse(request.getAdministrator());
 
         return new AdminServiceRequestResponse(
                 request.getId(),
@@ -209,7 +192,6 @@ return toAdminResponse(serviceRequest);
 
     private CustomerResponse buildCustomerResponse(ServiceRequest request) {
         Customer customer = request.getCustomer();
-
         return new CustomerResponse(
                 customer.getId(),
                 customer.getFirstName(),

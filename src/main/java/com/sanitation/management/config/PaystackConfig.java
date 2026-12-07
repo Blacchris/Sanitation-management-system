@@ -11,7 +11,7 @@ import org.springframework.web.client.RestClient;
 public class PaystackConfig {
 
     @Bean
-    RestClient paystackClient(@Value("${paystack.secret-key}") String secretKey) {
+    RestClient restClient(@Value("${paystack.secret-key}") String secretKey) {
         return RestClient.builder()
                 .baseUrl("https://api.paystack.co")
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + secretKey)
