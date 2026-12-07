@@ -47,4 +47,11 @@ public class PaymentController {
                 .body(paymentService.paymentStatus(customerId, reference));
     }
 
+    @PostMapping("/webhook")
+    public ResponseEntity<Void> webhook(
+            @RequestBody String rawBody,
+            @RequestHeader(value = "x-paystack-signature", required = false) String signature) {
+        paymentService.handleWebhook(rawBody, signature);
+        return ResponseEntity.ok().build();
+    }
 }

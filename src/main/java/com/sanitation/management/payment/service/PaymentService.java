@@ -4,12 +4,10 @@ package com.sanitation.management.payment.service;
 import com.sanitation.management.common.exception.PaymentNotFoundException;
 import com.sanitation.management.customer.entity.Customer;
 import com.sanitation.management.customer.repository.CustomerRepository;
-import com.sanitation.management.payment.dto.InitiatePaymentResponse;
-import com.sanitation.management.payment.dto.PaymentRequestDTO;
-import com.sanitation.management.payment.dto.PaymentStatusResponse;
+import com.sanitation.management.payment.dto.*;
 import com.sanitation.management.payment.entity.Payment;
 import com.sanitation.management.payment.entity.PaymentAmountUtils;
-import com.sanitation.management.payment.entity.PaymentInitializationStatus;
+import com.sanitation.management.payment.entity.PaymentStatus;
 import com.sanitation.management.payment.repository.PaymentRepository;
 import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
 import com.sanitation.management.service_qoutation.entity.ServiceQuotationStatus;
@@ -17,21 +15,49 @@ import com.sanitation.management.service_qoutation.repository.ServiceQuotationRe
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import com.sanitation.management.service_request.entity.ServiceRequestStatus;
 import com.sanitation.management.service_request.repository.ServiceRequestRepository;
-import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.Objects;
 import java.util.UUID;
 
+@Slf4j
 @Service
-@RequiredArgsConstructor
 public class PaymentService {
 
     private final ServiceRequestRepository serviceRequestRepo;
     private final ServiceQuotationRepository serviceQuotationRepo;
     private final PaymentRepository paymentRepo;
     private final CustomerRepository customerRepo;
+    private final String secretKey;
+    private final ObjectMapper objectMapper;
+
+    public PaymentService(
+            ServiceRequestRepository serviceRequestRepo,
+            ServiceQuotationRepository serviceQuotationRepo,
+            PaymentRepository paymentRepo, CustomerRepository customerRepo,
+            @Value("${paystack.secret-key}") String paystackSecretKey,
+            ObjectMapper objectMapper
+    ) {
+        this.serviceRequestRepo = serviceRequestRepo;
+        this.serviceQuotationRepo = serviceQuotationRepo;
+        this.paymentRepo = paymentRepo;
+        this.customerRepo = customerRepo;
+        this.secretKey = paystackSecretKey;
+        this.objectMapper = objectMapper;
+    }
 
     public InitiatePaymentResponse initiatePayment(long customerId, PaymentRequestDTO req) {
 
@@ -91,9 +117,54 @@ public class PaymentService {
         );
     }
 
+    @Transactional
+    public void handleWebhook(String rawBody, String signature) {
 
+        if (signature == null || !validSignature(rawBody, signature)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
 
+        PaystackWebhookEvent event = parse(rawBody);
+        if (!"charge.success".equals(event.event())) return;
 
+        WebhookData data = event.data();
+
+        Payment p = paymentRepo.findByReference(data.reference()).orElse(null);
+        if (p == null) {
+            log.warn("Webhook for unknown reference {}", data.reference()); return;
+        }
+
+        if (p.getPaymentStatus() == PaymentStatus.SUCCESS) return;   // duplicate delivery
+
+        if (!"success".equals(data.status())
+                || p.getAmount() != data.amount()
+                || !p.getCurrency().equals(data.currency())) {
+            log.error("Webhook mismatch for {}: {}", data.reference(), data);
+            return;                                           // don't mark paid
+        }
+
+        p.setPaymentStatus(PaymentStatus.SUCCESS);
+        p.setGatewayTransactionId(String.valueOf(data.id()));
+        p.setMethod(data.channel());
+        p.setPaidAt(data.paidAt().toLocalDateTime());
+    }
+
+    private boolean validSignature(String rawBody, String signature) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA512");
+            mac.init(new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
+            String expected = HexFormat.of().formatHex(mac.doFinal(rawBody.getBytes(StandardCharsets.UTF_8)));
+            return MessageDigest.isEqual(
+                    expected.getBytes(StandardCharsets.UTF_8),
+                    signature.getBytes(StandardCharsets.UTF_8));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private PaystackWebhookEvent parse(String rawBody) {
+        return objectMapper.readValue(rawBody, PaystackWebhookEvent.class);
+    }
 
 
 }
