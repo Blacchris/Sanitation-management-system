@@ -1,7 +1,7 @@
 package com.sanitation.management.payment.entity;
 
 import com.sanitation.management.customer.entity.Customer;
-import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
+import com.sanitation.management.service_quotation.entity.ServiceQuotation;
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import jakarta.persistence.*;
 import lombok.*;

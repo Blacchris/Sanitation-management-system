@@ -1,7 +1,6 @@
-package com.sanitation.management.service_qoutation.dto;
+package com.sanitation.management.service_quotation.dto;
 
-import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
-import com.sanitation.management.service_qoutation.entity.ServiceQuotationStatus;
+import com.sanitation.management.service_quotation.entity.ServiceQuotationStatus;
 
 import java.math.BigDecimal;
 public record ServiceQuotationResponseDto(

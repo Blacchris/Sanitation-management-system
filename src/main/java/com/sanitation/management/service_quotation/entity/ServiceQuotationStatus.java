@@ -1,4 +1,4 @@
-package com.sanitation.management.service_qoutation.entity;
+package com.sanitation.management.service_quotation.entity;
 
 public enum ServiceQuotationStatus {
     AWAITING_CUSTOMER_RESPONSE,

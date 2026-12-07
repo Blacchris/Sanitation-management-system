@@ -1,8 +1,8 @@
-package com.sanitation.management.service_qoutation.dto;
+package com.sanitation.management.service_quotation.dto;
 
 
-import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
-import com.sanitation.management.service_qoutation.entity.ServiceQuotationStatus;
+import com.sanitation.management.service_quotation.entity.ServiceQuotation;
+import com.sanitation.management.service_quotation.entity.ServiceQuotationStatus;
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

@@ -1,4 +1,4 @@
-package com.sanitation.management.service_qoutation.entity;
+package com.sanitation.management.service_quotation.entity;
 
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import jakarta.persistence.*;

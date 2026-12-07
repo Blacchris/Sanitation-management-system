@@ -1,21 +1,21 @@
-package com.sanitation.management.service_qoutation.service;
+package com.sanitation.management.service_quotation.service;
 
 import com.sanitation.management.common.exception.DuplicateResourceException;
 import com.sanitation.management.common.exception.InvalidRequestException;
 import com.sanitation.management.common.exception.InvalidResourceStateException;
 import com.sanitation.management.common.exception.ResourceNotFoundException;
-import com.sanitation.management.service_qoutation.dto.*;
-import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
-import com.sanitation.management.service_qoutation.entity.ServiceQuotationStatus;
-import com.sanitation.management.service_qoutation.repository.ServiceQuotationRepository;
+import com.sanitation.management.service_quotation.dto.*;
+import com.sanitation.management.service_quotation.entity.ServiceQuotation;
+import com.sanitation.management.service_quotation.entity.ServiceQuotationStatus;
+import com.sanitation.management.service_quotation.repository.ServiceQuotationRepository;
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import com.sanitation.management.service_request.repository.ServiceRequestRepository;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 @Service
 @RequiredArgsConstructor
 public class ServiceQuotationService {
@@ -24,19 +24,19 @@ public class ServiceQuotationService {
     private final ServiceQuotationRepository serviceQuotationRepo;
 
     @Transactional
-    public ServiceQuotationResponseDto createServiceQuotation(ServiceQuotationRequestDto req) {
-        Long serviceRequestId = req.getServiceRequestId();
+    public ServiceQuotationResponseDto createServiceQuotation(CreateServiceQuotationRequestDto req) {
+        Long serviceRequestId = req.serviceRequestId();
 
         ServiceRequest serviceRequest = serviceRequestRepo.findById(serviceRequestId)
-                .orElseThrow(() -> new ResourceNotFoundException("Service request", req.getServiceRequestId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Service request", req.serviceRequestId()));
 
         if (serviceQuotationRepo.existsByServiceRequestId(serviceRequestId)) {
             throw new DuplicateResourceException("A quotation already exists for this service request.");
         }
 
         ServiceQuotation serviceQuotation = ServiceQuotation.builder()
-                .description(req.getDescription())
-                .amount(req.getAmount())
+                .description(req.description())
+                .amount(req.amount())
                 .serviceRequest(serviceRequest)
                 .build();
         ServiceQuotation saved = serviceQuotationRepo.save(serviceQuotation);
@@ -64,22 +64,21 @@ public MessageResponseDto deleteServiceQuotation(Long serviceQuotationId){
     ServiceQuotation quotation = findServiceQuotation(serviceQuotationId);
 
     if(quotation.getStatus().equals(ServiceQuotationStatus.ACCEPTED)){
-        throw new InvalidResourceStateException("Cannot change accepted service quotation.");
+        throw new InvalidResourceStateException("Cannot delete accepted service quotation.");
     }
-        serviceQuotationRepo.deleteById(serviceQuotationId);
+        serviceQuotationRepo.deleteById(quotation.getId());
+        serviceQuotationRepo.delete(quotation);
         return new MessageResponseDto("Service quotation deleted successfully.");
 }
 
 
     @Transactional
-    public MessageResponseDto updateServiceQuotation(Long serviceQuotationId ,ServiceQuotationRequestDto newServiceQuotation){
-        ServiceQuotation quotation = findServiceQuotation(serviceQuotationId);
+    public MessageResponseDto updateServiceQuotation(UpdateServiceQuotationRequest request){
+        ServiceQuotation quotation = findServiceQuotation(request.id());
 
-        if(!quotation.getStatus().equals(ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE)){
-            throw new InvalidRequestException("Cannot change accepted service quotation.");
-        }
-        quotation.setAmount(newServiceQuotation.getAmount());
-        quotation.setDescription(newServiceQuotation.getDescription());
+        assertAwaitingResponse(quotation);
+        quotation.setAmount(request.amount());
+        quotation.setDescription(request.description());
 
         //@Transactional takes care of this
         //serviceQuotationRepo.save(quotation);
@@ -88,15 +87,11 @@ public MessageResponseDto deleteServiceQuotation(Long serviceQuotationId){
     }
 
     @Transactional
-    public MessageResponseDto updateServiceQuotationAmount(
-            Long serviceQuotationId ,BigDecimal amount
-    ){
-        ServiceQuotation quotation = findServiceQuotation(serviceQuotationId);
+    public MessageResponseDto updateServiceQuotationAmount(UpdateAmountRequest serviceQuotation){
+        ServiceQuotation quotation = findServiceQuotation(serviceQuotation.id());
 
-        if(!quotation.getStatus().equals(ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE)){
-            throw new InvalidRequestException("Cannot change accepted service quotation.");
-        }
-        quotation.setAmount(amount);
+        assertAwaitingResponse(quotation);
+        quotation.setAmount(serviceQuotation.amount());
 
         //@Transactional takes care of this
         //serviceQuotationRepo.save(quotation);
@@ -105,13 +100,11 @@ public MessageResponseDto deleteServiceQuotation(Long serviceQuotationId){
 
 
     @Transactional
-    public MessageResponseDto updateServiceQuotationDescription(Long serviceQuotationId , String description){
-        ServiceQuotation quotation = findServiceQuotation(serviceQuotationId);
+    public MessageResponseDto updateServiceQuotationDescription(UpdateDescriptionRequest serviceQuotation){
+        ServiceQuotation quotation = findServiceQuotation(serviceQuotation.id());
 
-        if(!quotation.getStatus().equals(ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE)){
-            throw new InvalidRequestException("Quotation has already been responded to.");
-        }
-        quotation.setDescription(description);
+        assertAwaitingResponse(quotation);
+        quotation.setDescription(serviceQuotation.description());
 
          //@Transactional takes care of this
         //serviceQuotationRepo.save(quotation);
@@ -121,17 +114,15 @@ public MessageResponseDto deleteServiceQuotation(Long serviceQuotationId){
 
 
     @Transactional
-    public MessageResponseDto updateServiceQuotationStatus(Long serviceQuotationId ,ServiceQuotationStatus status){
-        ServiceQuotation quotation = findServiceQuotation(serviceQuotationId);
+    public MessageResponseDto updateServiceQuotationStatus(UpdateStatusRequest serviceQuotation){
+        ServiceQuotation quotation = findServiceQuotation(serviceQuotation.id());
 
-        if (quotation.getStatus() != ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE) {
-            throw new InvalidRequestException("Quotation has already been responded to.");
-        }
-        if (status == ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE) {
-            throw new InvalidRequestException("Status must be ACCEPTED or REJECTED.");
+        assertAwaitingResponse(quotation);
+        if (serviceQuotation.status() == ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE) {
+            throw new InvalidResourceStateException("Status must be ACCEPTED or REJECTED.");
         }
 
-        quotation.setStatus(status);
+        quotation.setStatus(serviceQuotation.status());
 
         //@Transactional takes care of this
         //serviceQuotationRepo.save(quotation);
@@ -143,6 +134,12 @@ public MessageResponseDto deleteServiceQuotation(Long serviceQuotationId){
         return serviceQuotationRepo.findById(serviceQuotationId)
                 .orElseThrow(()->new ResourceNotFoundException("Service quotation", serviceQuotationId));
 
+    }
+
+    private void assertAwaitingResponse(ServiceQuotation q) {
+        if (q.getStatus() != ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE) {
+            throw new InvalidResourceStateException("Quotation has already been responded to.");
+        }
     }
 
 }

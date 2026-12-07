@@ -1,6 +1,6 @@
-package com.sanitation.management.service_qoutation.repository;
+package com.sanitation.management.service_quotation.repository;
 
-import com.sanitation.management.service_qoutation.entity.ServiceQuotation;
+import com.sanitation.management.service_quotation.entity.ServiceQuotation;
 import org.springframework.data.jpa.repository.EntityGraph;
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
