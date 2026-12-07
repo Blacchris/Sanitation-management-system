@@ -4,6 +4,9 @@ package com.sanitation.management.payment.service;
 import com.sanitation.management.common.exception.PaymentNotFoundException;
 import com.sanitation.management.customer.entity.Customer;
 import com.sanitation.management.customer.repository.CustomerRepository;
+import com.sanitation.management.notification.entity.Notification;
+import com.sanitation.management.notification.entity.NotificationStatus;
+import com.sanitation.management.notification.repository.NotificationRepository;
 import com.sanitation.management.payment.dto.*;
 import com.sanitation.management.payment.entity.Payment;
 import com.sanitation.management.payment.entity.PaymentAmountUtils;
@@ -30,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -43,13 +47,15 @@ public class PaymentService {
     private final CustomerRepository customerRepo;
     private final String secretKey;
     private final ObjectMapper objectMapper;
+    private final NotificationRepository notificationRepo;
 
     public PaymentService(
             ServiceRequestRepository serviceRequestRepo,
             ServiceQuotationRepository serviceQuotationRepo,
             PaymentRepository paymentRepo, CustomerRepository customerRepo,
             @Value("${paystack.secret-key}") String paystackSecretKey,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            NotificationRepository notificationRepo
     ) {
         this.serviceRequestRepo = serviceRequestRepo;
         this.serviceQuotationRepo = serviceQuotationRepo;
@@ -57,6 +63,7 @@ public class PaymentService {
         this.customerRepo = customerRepo;
         this.secretKey = paystackSecretKey;
         this.objectMapper = objectMapper;
+        this.notificationRepo = notificationRepo;
     }
 
     public InitiatePaymentResponse initiatePayment(long customerId, PaymentRequestDTO req) {
@@ -66,6 +73,17 @@ public class PaymentService {
 
         ServiceRequest serviceRequest = serviceRequestRepo.findById(req.getServiceRequestId())
                 .orElseThrow(() -> new RuntimeException("Service Request with Id: " + req.getServiceRequestId() + " not found"));
+
+        //TODO i need to handle concurrency here (Race condition) check-then-act
+        if (paymentRepo.existsByCustomer_IdAndServiceRequest_IdAndPaymentStatusIn(
+                customerId,
+                req.getServiceRequestId(),
+                List.of(PaymentStatus.PENDING, PaymentStatus.SUCCESS)
+        )) {
+            throw new IllegalStateException(
+                    "Payment already initiated or payment completed"
+            );
+        }
 
         if (!Objects.equals(serviceRequest.getCustomer().getId(), customerId)) {
             throw new RuntimeException("Service request with id: " + serviceRequest.getId() + " does not belong to this customer with id: " + customerId);
@@ -147,6 +165,17 @@ public class PaymentService {
         p.setGatewayTransactionId(String.valueOf(data.id()));
         p.setMethod(data.channel());
         p.setPaidAt(data.paidAt().toLocalDateTime());
+
+        Notification notification = Notification.builder()
+                .customer(p.getCustomer())
+                .serviceRequest(p.getServiceRequest())
+                .serviceQuotation(p.getServiceQuotation())
+                .payment(p)
+                .notificationStatus(NotificationStatus.PAYMENT_RECEIVED)
+                .title("Payment Successful")
+                .message("Your payment has been received successfully. Your service request is now confirmed. Thank you for choosing our service.")
+                .build();
+        notificationRepo.save(notification);
     }
 
     private boolean validSignature(String rawBody, String signature) {

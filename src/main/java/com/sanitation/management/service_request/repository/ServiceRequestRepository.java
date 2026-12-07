@@ -13,9 +13,6 @@ import java.util.Optional;
 public interface ServiceRequestRepository
         extends JpaRepository<ServiceRequest,Long> {
 
-
-
-
     Page<ServiceRequest> findByServiceRequestStatus(ServiceRequestStatus status, Pageable pageable);
 
     @EntityGraph(attributePaths = {"customer","district","administrator"})
