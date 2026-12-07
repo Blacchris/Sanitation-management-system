@@ -136,6 +136,30 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(ApiError.of(HttpStatus.NOT_FOUND,"service request not found",request.getRequestURI(),Map.of()));
     }
 
+    @ExceptionHandler(ReviewOwnershipException.class)
+    public ResponseEntity<ApiError> handleReviewOwnershipException (Exception ex, HttpServletRequest request){
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiError.of(HttpStatus.FORBIDDEN,"review not owned",request.getRequestURI(),Map.of()));
+    }
+
+    @ExceptionHandler(ServiceRequestNotCompletedException.class)
+    public ResponseEntity<ApiError> handleServiceRequestNotCompletedException (Exception ex, HttpServletRequest request){
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of(HttpStatus.CONFLICT,"service request not completed",request.getRequestURI(),Map.of()));
+    }
+
+    @ExceptionHandler(ReviewAlreadyExistException.class)
+    public ResponseEntity<ApiError> handleReviewAlreadyExistException (Exception ex, HttpServletRequest request){
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of(HttpStatus.CONFLICT,"review already exist",request.getRequestURI(),Map.of()));
+    }
+
+    @ExceptionHandler(ReviewNotFoundException.class)
+    public ResponseEntity<ApiError> handleReviewNotFoundException (Exception ex, HttpServletRequest request){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of(HttpStatus.NOT_FOUND,"review not found",request.getRequestURI(),Map.of()));
+    }
+
 
     private static String path(WebRequest request) {
         return request instanceof ServletWebRequest swr ? swr.getRequest().getRequestURI() : null;

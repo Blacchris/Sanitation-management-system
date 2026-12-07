@@ -114,7 +114,7 @@ implements ServiceRequestService {
                  if(reason == null || reason.isBlank()){
                      throw new RejectionReasonRequiredException("rejection reason required");
                  }
-                 serviceRequest.setRejectionReason(request.rejectionReason());
+                 serviceRequest.setRejectionReason(reason);
                  serviceRequest.setAdministrator(administratorRepository.getReferenceById(adminId));
                  serviceRequest.setDecidedAt(now);
             }
