@@ -26,12 +26,15 @@ import com.sanitation.management.service_request.entity.ServiceRequest;
 import com.sanitation.management.service_request.entity.ServiceRequestStatus;
 import com.sanitation.management.service_request.repository.GhanaDistrictRepository;
 import com.sanitation.management.service_request.repository.ServiceRequestRepository;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
+
+@NullMarked
 @Service
 @RequiredArgsConstructor
 public class ServiceRequestServiceImp
@@ -93,8 +96,7 @@ implements ServiceRequestService {
 
         var next = request.serviceRequestStatus();
         if(!serviceRequest.getServiceRequestStatus().canMoveTo(next)){
-
-         throw new InvalidServiceRequestException("cannot move from "+ serviceRequest.getServiceRequestStatus() + " to " + next);
+            throw new InvalidServiceRequestException("cannot move from "+ serviceRequest.getServiceRequestStatus() + " to " + next);
         }
 
         var now = LocalDateTime.now();
@@ -111,7 +113,6 @@ implements ServiceRequestService {
             }
             case IN_PROGRESS -> {}
             case COMPLETED -> serviceRequest.setCompletedAt(now);
-
             default -> throw new RuntimeException("status cannot be found here");
         }
 
@@ -170,7 +171,7 @@ implements ServiceRequestService {
 
         var customer = buildCustomerResponse(request);
         var district = buildDistrictResponse(request.getDistrict());
-        var administrator = buildAdminResponse(request.getAdministrator());
+        var administrator = request.getAdministrator() == null ? null : buildAdminResponse(request.getAdministrator());
 
         return new AdminServiceRequestResponse(
                 request.getId(),
@@ -202,9 +203,6 @@ implements ServiceRequestService {
 
 
     private AdminResponse buildAdminResponse(Administrator administrator){
-        if(administrator == null){
-            return null;
-        }
         return new AdminResponse(
                 administrator.getId(),
                 administrator.getFirstName(),

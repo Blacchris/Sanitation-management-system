@@ -16,9 +16,6 @@ public enum ServiceRequestStatus {
             case SCHEDULED -> next == IN_PROGRESS;
             case IN_PROGRESS -> next == COMPLETED;
             case COMPLETED,REJECTED -> false;
-
-
-
         };
     }
 
