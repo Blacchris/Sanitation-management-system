@@ -14,8 +14,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -30,12 +30,12 @@ public class ServiceRequest {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name ="service_request_id")
+    @Column(name ="service_request_id", nullable = false)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "customer_id", nullable = false)
-    private Customer customerId;
+    private Customer customer;
 
     @Enumerated(EnumType.STRING)
     @Column(name="service_type", nullable = false)
@@ -46,7 +46,7 @@ public class ServiceRequest {
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "district_id", nullable = false)
-    private GhanaDistrict districtId;
+    private GhanaDistrict district;
 
     @Column(name = "address", nullable = false,length = 50)
     private String address;
@@ -60,9 +60,9 @@ public class ServiceRequest {
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "administrator_Id")
-    private Administrator decidedByAdminId;
+    private Administrator administrator;
 
-    @Column(name = "decided_at", nullable = false)
+    @Column(name = "decided_at")
     private LocalDateTime decidedAt;
 
     @Column(name = "rejection_reason" )
@@ -74,7 +74,9 @@ public class ServiceRequest {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Version
+    private Long version;
 }
