@@ -2,7 +2,9 @@ package com.sanitation.management.service_quotation.entity;
 
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -14,16 +16,14 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
-@Builder
 public class ServiceQuotation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "service_request_id", nullable = false, unique = true)
+    @OneToOne
+    @JoinColumn(name = "service_request_id", nullable = false)
     private ServiceRequest serviceRequest;
 
     @Column(name = "amount", nullable = false, precision = 10, scale = 2)
@@ -34,7 +34,6 @@ public class ServiceQuotation {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    @Builder.Default
     private ServiceQuotationStatus status = ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE;
 
     @CreationTimestamp

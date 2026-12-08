@@ -6,11 +6,13 @@ import com.sanitation.management.payment.entity.Payment;
 import com.sanitation.management.payment.entity.PaymentInitializationStatus;
 import com.sanitation.management.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PaymentInitializationWorker {
@@ -37,8 +39,11 @@ public class PaymentInitializationWorker {
 
             InitializeResponse response = paystackClient.initialize(
                     new InitializeRequest(
-                    email, amount, reference, currency, "CALLBACK_URL")
+                    email, amount, currency, reference, "CALLBACK_URL")
             );
+
+            log.info("[PAYSTACK PAYMENT INITIALIZATION]\n status : {} \n message : {}"
+                    , response.status(), response.message());
 
             String authorization_url = response.data().authorizationUrl();
             payment.setAuthorizationUrl(authorization_url);
