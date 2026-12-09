@@ -28,7 +28,7 @@ public class OtpDeliveryWorker {
     private final OtpCipher otpCipher;
     private final BrevoClient brevo;
 
-    @Scheduled(fixedDelayString = "${otp.poll-delay-ms:5000}")
+    @Scheduled(fixedDelay = 5000)
     public void poll() {
         List<PendingRegistration> due = repo.findTop50ByDeliveryStatusOrderByCreatedAtAsc(DeliveryStatus.PENDING);
         for (PendingRegistration pending : due) {
@@ -69,72 +69,5 @@ public class OtpDeliveryWorker {
         return "Your verification code is " + otp + ". Don't share it with anyone.";
     }
 
-    @Slf4j
-    @Component
-    public static class BrevoClient {
 
-        private final RestClient http;
-        private final String senderEmail;
-        private final String senderName;
-        private final String smsSender;
-        private final String defaultCountryCode;
-
-        public BrevoClient(RestClient.Builder builder,
-                           @Value("${brevo.api-key}") String apiKey,
-                           @Value("${brevo.base-url:https://api.brevo.com/v3}") String baseUrl,
-                           @Value("${brevo.email.sender-email}") String senderEmail,
-                           @Value("${brevo.email.sender-name:Sanitation Management}") String senderName,
-                           @Value("${brevo.sms.sender:Sanitation}") String smsSender,
-                           @Value("${brevo.sms.default-country-code:233}") String defaultCountryCode) {
-            this.http = builder
-                    .baseUrl(baseUrl)
-                    .defaultHeader("api-key", apiKey)
-                    .defaultHeader("accept", "application/json")
-                    .build();
-            this.senderEmail = senderEmail;
-            this.senderName = senderName;
-            this.smsSender = smsSender;
-            this.defaultCountryCode = defaultCountryCode;
-        }
-
-        public void sendEmail(String to, String subject, String text) {
-            Map<String, Object> body = Map.of(
-                    "sender", Map.of("name", senderName, "email", senderEmail),
-                    "to", List.of(Map.of("email", to)),
-                    "subject", subject,
-                    "textContent", text);
-            post("/smtp/email", body);
-        }
-
-        public void sendSms(String phone, String content) {
-
-            log.info("Brevo SMS sender: '{}', length: {}",
-                    smsSender, smsSender.length());
-
-            Map<String, Object> body = Map.of(
-                    "sender", smsSender,
-                    "recipient", toInternational(phone),
-                    "content", content,
-                    "type", "transactional"
-            );
-
-            post("/transactionalSMS/send", body);
-        }
-        private void post(String path, Map<String, Object> body) {
-            http.post().uri(path)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(body)
-                    .retrieve()
-                    .toBodilessEntity();
-        }
-
-        /** Brevo wants country code + number, no '+': +233244... / 0244... / 00233244... -> 233244... */
-        String toInternational(String phone) {
-            String p = phone.trim();
-            if (p.startsWith("+")) return p.substring(1);
-            if (p.startsWith("00")) return p.substring(2);
-            if (p.startsWith("0")) return defaultCountryCode + p.substring(1);
-            return p;
-        }
-    }
 }

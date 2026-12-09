@@ -3,6 +3,7 @@ package com.sanitation.management.payment.repository;
 import com.sanitation.management.payment.entity.Payment;
 import com.sanitation.management.payment.entity.PaymentInitializationStatus;
 import com.sanitation.management.payment.entity.PaymentStatus;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +14,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+@NullMarked
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
@@ -26,6 +28,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             Collection<PaymentStatus> statuses
     );
 
+    @EntityGraph(attributePaths = {"customer"})
     @Query("""
     SELECT p
     FROM Payment p

@@ -39,7 +39,6 @@ public class CustomerRegistrationRequest {
     private String password;
 
     @NotNull
-
     private OtpChannel otpChannel;
 
 

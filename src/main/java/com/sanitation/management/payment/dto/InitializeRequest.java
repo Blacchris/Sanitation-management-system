@@ -5,6 +5,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public record InitializeRequest(
         String email,
         long amount,
-        String currency,
         String reference,
+        String currency,
         @JsonProperty("callback_url") String callbackUrl) {}

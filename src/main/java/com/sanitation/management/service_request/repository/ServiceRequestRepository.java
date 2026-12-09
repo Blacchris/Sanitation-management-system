@@ -1,6 +1,7 @@
 package com.sanitation.management.service_request.repository;
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import com.sanitation.management.service_request.entity.ServiceRequestStatus;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -9,6 +10,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+
+@NullMarked
 @Repository
 public interface ServiceRequestRepository
         extends JpaRepository<ServiceRequest,Long> {

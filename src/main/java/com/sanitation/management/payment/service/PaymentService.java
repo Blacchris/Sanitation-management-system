@@ -18,6 +18,7 @@ import com.sanitation.management.service_quotation.repository.ServiceQuotationRe
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import com.sanitation.management.service_request.entity.ServiceRequestStatus;
 import com.sanitation.management.service_request.repository.ServiceRequestRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -39,32 +40,19 @@ import java.util.UUID;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class PaymentService {
 
     private final ServiceRequestRepository serviceRequestRepo;
     private final ServiceQuotationRepository serviceQuotationRepo;
     private final PaymentRepository paymentRepo;
     private final CustomerRepository customerRepo;
-    private final String secretKey;
     private final ObjectMapper objectMapper;
     private final NotificationRepository notificationRepo;
 
-    public PaymentService(
-            ServiceRequestRepository serviceRequestRepo,
-            ServiceQuotationRepository serviceQuotationRepo,
-            PaymentRepository paymentRepo, CustomerRepository customerRepo,
-            @Value("${paystack.secret-key}") String paystackSecretKey,
-            ObjectMapper objectMapper,
-            NotificationRepository notificationRepo
-    ) {
-        this.serviceRequestRepo = serviceRequestRepo;
-        this.serviceQuotationRepo = serviceQuotationRepo;
-        this.paymentRepo = paymentRepo;
-        this.customerRepo = customerRepo;
-        this.secretKey = paystackSecretKey;
-        this.objectMapper = objectMapper;
-        this.notificationRepo = notificationRepo;
-    }
+    @Value("${paystack.secret-key}")
+    private String secretKey;
+
 
     public InitiatePaymentResponse initiatePayment(long customerId, PaymentRequestDTO req) {
 
@@ -116,7 +104,7 @@ public class PaymentService {
                 .amount(amountInPesewes)
                 .build();
 
-        paymentRepo.saveAndFlush(payment);
+        paymentRepo.save(payment);
 
         return new InitiatePaymentResponse(reference);
     }

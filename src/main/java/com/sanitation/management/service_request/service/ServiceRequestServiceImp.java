@@ -180,7 +180,7 @@ implements ServiceRequestService {
 
         var customer = buildCustomerResponse(request);
         var district = buildDistrictResponse(request.getDistrict());
-        var administrator = request.getAdministrator() == null ? null : buildAdminResponse(request.getAdministrator());
+        var administrator = buildAdminResponse(request.getAdministrator());
 
         return new AdminServiceRequestResponse(
                 request.getId(),
@@ -212,6 +212,9 @@ implements ServiceRequestService {
 
 
     private AdminResponse buildAdminResponse(Administrator administrator){
+        if(administrator == null){
+            return null;
+        }
         return new AdminResponse(
                 administrator.getId(),
                 administrator.getFirstName(),

@@ -53,6 +53,13 @@ public class JwtService {
 
         byte[] bytes;
 
+        System.out.println("JWT secret length: " + secret.length());
+        System.out.println("Contains underscore (_): " + secret.contains("_"));
+        System.out.println("Contains hyphen (-): " + secret.contains("-"));
+        System.out.println("Has leading/trailing whitespace: "
+                + !secret.equals(secret.trim()));
+        System.out.println("Has base64: prefix: " + secret.startsWith("base64:"));
+
         try {
             bytes = Decoders.BASE64.decode(secret);
         } catch (RuntimeException ex) {
