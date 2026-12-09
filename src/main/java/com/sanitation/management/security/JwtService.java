@@ -8,12 +8,12 @@ import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import java.util.Date;
 
 @Service
 public class JwtService {
 
-    public static final String CLAIM_EMAIL = "email";
     public static final String CLAIM_ROLE = "role";
 
     private final JwtProperties properties;
@@ -24,23 +24,21 @@ public class JwtService {
         this.key = buildKey(properties.getSecret());
     }
 
-    public AccessToken generateAccessToken(Long id, String email, Role role) {
+    public AccessToken generateAccessToken(Long id, Role role) {
         Date issuedAt = new Date();
         Date expiresAt = new Date(issuedAt.getTime() + properties.getAccessTokenTtl().toMillis());
 
         String token = Jwts.builder()
                 .issuer(properties.getIssuer())
-                .subject(String.valueOf(id))
+                .subject(role.name() + ":" + id)
                 .issuedAt(issuedAt)
                 .expiration(expiresAt)
-                .claim(CLAIM_EMAIL, email)
                 .claim(CLAIM_ROLE, role.name())
-                .signWith(key)
+                .signWith(key, Jwts.SIG.HS256)
                 .compact();
 
         return new AccessToken(token, properties.getAccessTokenTtl().toSeconds());
     }
-
 
     public Claims parseToken(String token) throws JwtException {
         return Jwts.parser()
@@ -51,17 +49,25 @@ public class JwtService {
                 .getPayload();
     }
 
-    private static SecretKey buildKey(String base64Secret) {
-        byte[] keyBytes;
+    private static SecretKey buildKey(String secret) {
+
+        byte[] bytes;
+
         try {
-            keyBytes = Decoders.BASE64.decode(base64Secret);
+            bytes = Decoders.BASE64.decode(secret);
         } catch (RuntimeException ex) {
-            throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be Base64-encoded", ex);
-        }
-        if (keyBytes.length < 32) {
             throw new IllegalStateException(
-                    "app.jwt.secret (JWT_SECRET) must decode to at least 32 bytes (256 bits) for HS256");
+                    "JWT secret must be Base64-encoded",
+                    ex
+            );
         }
-        return Keys.hmacShaKeyFor(keyBytes);
+
+        if (bytes.length != 32) {
+            throw new IllegalStateException(
+                    "JWT secret must decode to exactly 32 bytes for HS256"
+            );
+        }
+
+        return new SecretKeySpec(bytes, "HmacSHA256");
     }
 }

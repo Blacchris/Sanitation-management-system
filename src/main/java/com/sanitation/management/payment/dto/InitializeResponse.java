@@ -1,4 +1,7 @@
 package com.sanitation.management.payment.dto;
 
 
-public record InitializeResponse(InitializeData data) {}
+public record InitializeResponse(
+        boolean status,
+        String message,
+        InitializeData data) {}

@@ -9,6 +9,6 @@ import lombok.Getter;
 @EqualsAndHashCode
 public class AccessToken {
 
-    private final String value;
+    private final String token;
     private final long expiresInSeconds;
 }
