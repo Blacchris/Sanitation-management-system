@@ -2,6 +2,7 @@ package com.sanitation.management.service_request.repository;
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import com.sanitation.management.service_request.entity.ServiceRequestStatus;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -20,4 +21,10 @@ public interface ServiceRequestRepository
 
     @EntityGraph(attributePaths = {"customer","district","administrator"})
     Optional<ServiceRequest> findWithDetailsById(Long id);
+
+    Optional<ServiceRequest> findByIdAndCustomerId(Long id, Long customerId);
+
+    Page<ServiceRequest> findByCustomerId(Long customerId, Pageable pageable);
+
+    Page<ServiceRequest> findByCustomerIdAndServiceRequestStatus(Long customerId, @Nullable ServiceRequestStatus status, Pageable pageable);
 }

@@ -4,41 +4,32 @@ package com.sanitation.management.service_request.service;
 
 import com.sanitation.management.admin.entity.Administrator;
 import com.sanitation.management.admin.repository.AdministratorRepository;
-import com.sanitation.management.common.exception.CustomerNotFoundException;
-import com.sanitation.management.common.exception.DistrictNotFoundException;
-import com.sanitation.management.common.exception.InvalidPreferredDateException;
-import com.sanitation.management.common.exception.InvalidServiceRequestException;
-import com.sanitation.management.common.exception.RejectionReasonRequiredException;
-import com.sanitation.management.common.exception.ServiceRequestNotFoundException;
+import com.sanitation.management.common.exception.*;
 import com.sanitation.management.customer.entity.Customer;
 import com.sanitation.management.customer.repository.CustomerRepository;
 import com.sanitation.management.service_quotation.repository.ServiceQuotationRepository;
-import com.sanitation.management.service_request.dto.AdminResponse;
-import com.sanitation.management.service_request.dto.UpdateStatusDto;
-import com.sanitation.management.service_request.dto.AdminServiceRequestResponse;
-import com.sanitation.management.service_request.dto.CreateServiceRequestDto;
-import com.sanitation.management.service_request.dto.CustomerResponse;
-import com.sanitation.management.service_request.dto.CustomerServiceRequestResponse;
-import com.sanitation.management.service_request.dto.DistrictResponseDto;
-import com.sanitation.management.service_request.dto.ServiceRequestSummary;
+import com.sanitation.management.service_request.dto.*;
 import com.sanitation.management.service_request.entity.GhanaDistrict;
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import com.sanitation.management.service_request.entity.ServiceRequestStatus;
 import com.sanitation.management.service_request.repository.GhanaDistrictRepository;
+import com.sanitation.management.service_request.repository.GhanaRegionRepository;
 import com.sanitation.management.service_request.repository.ServiceRequestRepository;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @NullMarked
 @Service
 @RequiredArgsConstructor
 public class ServiceRequestServiceImp
-implements ServiceRequestService {
+        implements ServiceRequestService {
     private static final String MESSAGE = "SUCCESSFUL";
 
     private final ServiceRequestRepository serviceRequestRepository;
@@ -46,15 +37,16 @@ implements ServiceRequestService {
     private final GhanaDistrictRepository ghanaDistrictRepository;
     private final ServiceQuotationRepository quotationRepository;
     private final AdministratorRepository administratorRepository;
+    private final GhanaRegionRepository ghanaRegionRepository;
 
     @Override
-    public CustomerServiceRequestResponse createServiceRequest(CreateServiceRequestDto request) {
+    public CustomerServiceRequestResponse createServiceRequest(Long customerId, CreateServiceRequestDto request) {
 
         if(request.preferredDate().isBefore(LocalDateTime.now())){
-            throw new InvalidPrefferedDateException("date can not be in the past");
+            throw new InvalidPreferredDateException("date can not be in the past");
         }
 
-        var customer = customerRepository.findById(request.customerId())
+        var customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new CustomerNotFoundException("customer not available"));
 
         var ghanaDistrict = ghanaDistrictRepository.findById(request.districtId())
@@ -67,6 +59,34 @@ implements ServiceRequestService {
         return toResponse(newService);
     }
 
+
+    // ---------- Customer: own requests only ----------
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ServiceRequestSummary> getMyRequests(
+            Long customerId, @Nullable ServiceRequestStatus status, Pageable pageable) {
+
+        Page<ServiceRequest> page = (status == null)
+                ? serviceRequestRepository.findByCustomerId(customerId, pageable)
+                : serviceRequestRepository.findByCustomerIdAndServiceRequestStatus(customerId, status, pageable);
+
+        return page.map(this::toSummary);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CustomerServiceRequestResponse getMyRequestById(Long customerId, Long id) {
+
+        // Ownership is enforced in the query: someone else's request looks like "not found"
+        var serviceRequest = serviceRequestRepository.findByIdAndCustomerId(id, customerId)
+                .orElseThrow(() -> new ServiceRequestNotFoundException("service request not found"));
+
+        return toResponse(serviceRequest);
+    }
+
+
+    // ---------- Admin ----------
 
     @Override
     @Transactional
@@ -102,14 +122,14 @@ implements ServiceRequestService {
         var now = LocalDateTime.now();
         switch (next){
             case REJECTED ->{
-                 var   reason = request.rejectionReason() == null?
-                    null : request.rejectionReason().trim();
-                 if(reason == null || reason.isBlank()){
-                     throw new RejectionReasonRequiredException("rejection reason required");
-                 }
-                 serviceRequest.setRejectionReason(reason);
-                 serviceRequest.setAdministrator(administratorRepository.getReferenceById(adminId));
-                 serviceRequest.setDecidedAt(now);
+                var   reason = request.rejectionReason() == null?
+                        null : request.rejectionReason().trim();
+                if(reason == null || reason.isBlank()){
+                    throw new RejectionReasonRequiredException("rejection reason required");
+                }
+                serviceRequest.setRejectionReason(reason);
+                serviceRequest.setAdministrator(administratorRepository.getReferenceById(adminId));
+                serviceRequest.setDecidedAt(now);
             }
             case IN_PROGRESS -> {}
             case COMPLETED -> serviceRequest.setCompletedAt(now);
@@ -134,6 +154,36 @@ implements ServiceRequestService {
 
         serviceRequestRepository.delete(serviceRequest);
 
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DistrictResponseDto> getDistrictsByRegionId(Long regionId) {
+
+        ghanaRegionRepository.findById(regionId)
+                .orElseThrow(() ->
+                        new RegionNotFoundException("Region not found")
+                );
+
+        return ghanaDistrictRepository.findByRegionId(regionId)
+                .stream()
+                .sorted(java.util.Comparator.comparing(GhanaDistrict::getName))
+                .map(this::buildDistrictResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RegionOptionDto> getAllRegions() {
+
+        return ghanaRegionRepository
+                .findAll(org.springframework.data.domain.Sort.by("name"))
+                .stream()
+                .map(region -> new RegionOptionDto(
+                        region.getId(),
+                        region.getName()
+                ))
+                .toList();
     }
 
 
@@ -220,7 +270,7 @@ implements ServiceRequestService {
                 administrator.getFirstName(),
                 administrator.getLastName(),
                 administrator.getEmail()
-                );
+        );
     }
 
     private ServiceRequestSummary toSummary(ServiceRequest serviceRequest){

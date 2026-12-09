@@ -10,9 +10,6 @@ import java.time.LocalDateTime;
 
 public record CreateServiceRequestDto(
 
-        @NotNull
-        Long customerId,
-
         @NotNull(message = "service type needed")
         ServiceType serviceType,
 
