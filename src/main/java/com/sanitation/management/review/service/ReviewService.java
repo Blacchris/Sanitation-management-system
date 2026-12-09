@@ -42,7 +42,7 @@ public class ReviewService {
         var now = LocalDateTime.now();
 
         String comment = updateReviewDto.comment() == null? null: updateReviewDto.comment().trim();
-        Integer rating = updateReviewDto.rating() == null? null: updateReviewDto.rating();
+        Integer rating =  updateReviewDto.rating();
 
         if(comment != null ){
             review.setComment(comment);
