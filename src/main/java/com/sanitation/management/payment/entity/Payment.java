@@ -72,6 +72,14 @@ public class Payment {
     private String failureReason;
 
     @Setter
+    @Column(name = "status_code")
+    private Integer statusCode;
+
+    @Setter
+    @Column(name = "error_message")
+    private String errorMessage;
+
+    @Setter
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 

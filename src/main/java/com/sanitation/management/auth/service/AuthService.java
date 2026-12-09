@@ -126,8 +126,6 @@ public class AuthService {
     }
 
 
-
-
     @Transactional(readOnly = true)
     public AuthResponse loginCustomer(LoginRequest request) {
         Customer customer = customerRepository.findByEmail(normalizeEmail(request.getEmail()))
