@@ -9,6 +9,7 @@ import com.sanitation.management.service_request.entity.ServiceRequestStatus;
 import com.sanitation.management.service_request.service.ServiceRequestServiceImp;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 
 
+@NullMarked
 @RestController
 @RequestMapping("/api/v1/service-request")
 @RequiredArgsConstructor
