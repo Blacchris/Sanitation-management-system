@@ -19,5 +19,6 @@ public interface ServiceQuotationRepository extends JpaRepository<ServiceQuotati
     @EntityGraph(attributePaths = {"serviceRequest", "serviceRequest.customer"})
     @Query("SELECT q FROM ServiceQuotation q WHERE q.id = :id")
     Optional<ServiceQuotation> findByIdWithDetails(@Param("id") Long id);
+
    Optional<ServiceQuotation> findByServiceRequest(ServiceRequest request);
 }
