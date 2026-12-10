@@ -71,6 +71,11 @@ public class ServiceRequest {
     @Column(name = "rejection_reason" )
     private String rejectionReason;
 
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rejected_by")
+    private RejectedBy rejectedBy;
+
     @Column(name="completed_at")
     private LocalDateTime completedAt;
 

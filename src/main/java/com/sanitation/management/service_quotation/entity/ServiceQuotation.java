@@ -22,8 +22,8 @@ public class ServiceQuotation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne
-    @JoinColumn(name = "service_request_id", nullable = false)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "service_request_id", nullable = false, unique = true)
     private ServiceRequest serviceRequest;
 
     @Column(name = "amount", nullable = false, precision = 10, scale = 2)
@@ -36,6 +36,14 @@ public class ServiceQuotation {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private ServiceQuotationStatus status = ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE;
+
+    // When the customer accepted or rejected it
+    @Column(name = "responded_at")
+    private LocalDateTime respondedAt;
+
+    // Stops an accept and a reject sent at the same moment from both succeeding
+    @Version
+    private Long version;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
