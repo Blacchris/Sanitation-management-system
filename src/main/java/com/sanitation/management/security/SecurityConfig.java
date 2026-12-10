@@ -45,6 +45,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        // Paystack calls this without a JWT; the handler verifies the x-paystack-signature HMAC itself
+                        .requestMatchers(HttpMethod.POST, "/api/v1/payment/webhook").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
@@ -63,7 +65,13 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173"));
+        config.setAllowedOrigins(List.of(
+                "http://localhost:5173",
+                "http://localhost:8081",
+                "http://localhost:19006",
+                "http://192.168.100.139:8081",
+                "http://192.168.100.139:19006"
+        ));
         config.setAllowedMethods(List.of(
                 "GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"
         ));

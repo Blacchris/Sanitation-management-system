@@ -16,6 +16,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -56,9 +58,10 @@ public class ServiceRequest {
 
     @Column(name = "service_request_status", nullable = false)
     @Enumerated(EnumType.STRING)
-   private ServiceRequestStatus serviceRequestStatus = ServiceRequestStatus.AWAITING_CUSTOMER_RESPONSE;
+    @Builder.Default
+    private ServiceRequestStatus serviceRequestStatus = ServiceRequestStatus.PENDING;
 
-    @ManyToOne(fetch = FetchType.LAZY,optional = false)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "administrator_Id")
     private Administrator administrator;
 
@@ -71,9 +74,11 @@ public class ServiceRequest {
     @Column(name="completed_at")
     private LocalDateTime completedAt;
 
+    @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
