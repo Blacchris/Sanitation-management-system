@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.Collection;
 import java.util.List;
 
 @NullMarked
@@ -20,9 +21,10 @@ public interface ServiceRequestService {
 
     AdminServiceRequestResponse updateCustomerRequest(UpdateStatusDto request, Long id,Long adminId);
 
-    CustomerServiceRequestResponse getMyRequestById(Long customerId, Long id);
-    Page<ServiceRequestSummary> getMyRequests(
-            Long customerId, @Nullable ServiceRequestStatus status, Pageable pageable)
+    CustomerRequestDetail getMyRequestById(Long customerId, Long id);
+
+    Page<CustomerRequestSummary> getMyRequests(
+            Long customerId, @Nullable Collection<ServiceRequestStatus> statuses, Pageable pageable);
     void deleteCustomerRequest(Long id);
 
     List<RegionOptionDto> getAllRegions();

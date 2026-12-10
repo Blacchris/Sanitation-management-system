@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "ghana_regions")
+@Table(name = "ghana_region")
 @Getter
 public class GhanaRegion {
 

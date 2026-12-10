@@ -5,7 +5,7 @@ import lombok.Getter;
 
 @Entity
 @Table(
-        name = "ghana_districts",
+        name = "ghana_district",
         uniqueConstraints = {
                 @UniqueConstraint(columnNames = {"name", "region_id"})
         }

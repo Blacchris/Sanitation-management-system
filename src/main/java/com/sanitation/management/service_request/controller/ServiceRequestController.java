@@ -33,6 +33,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import com.sanitation.management.common.exception.InvalidServiceRequestException;
+import com.sanitation.management.service_request.dto.CustomerRequestDetail;
+import com.sanitation.management.service_request.dto.CustomerRequestSummary;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import java.util.Set;
+
 @NullMarked
 @RestController
 @RequestMapping("/api/v1/service-request")
@@ -53,24 +61,37 @@ public class ServiceRequestController {
                 .body(serviceRequestService.createServiceRequest(customerId, requestDto));
     }
 
-    // Customer lists only their own requests, optionally filtered by status
+    private static final Set<String> SORTABLE = Set.of("createdAt", "preferredDate", "serviceRequestStatus", "id");
+    private static final int MAX_PAGE_SIZE = 50;
+
+    // Customer lists only their own requests, optionally filtered by one or more statuses:
+    //   ?statuses=PENDING   or   ?statuses=READY_FOR_SCHEDULING,SCHEDULED,IN_PROGRESS
+    // An unknown status value is rejected with 400 by Spring's enum conversion.
     @GetMapping("/my-requests")
     @PreAuthorize("hasRole('CUSTOMER')")
-    public ResponseEntity<Page<ServiceRequestSummary>> getMyRequests(
+    public ResponseEntity<Page<CustomerRequestSummary>> getMyRequests(
             @AuthenticationPrincipal AuthenticatedAccount account,
-            @RequestParam(required = false) @Nullable ServiceRequestStatus status,
-            Pageable pageable) {
+            @RequestParam(required = false) @Nullable List<ServiceRequestStatus> statuses,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+
+        pageable.getSort().forEach(order -> {
+            if (!SORTABLE.contains(order.getProperty())) {
+                throw new InvalidServiceRequestException("unsupported sort property");
+            }
+        });
+        Pageable safe = PageRequest.of(
+                pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE_SIZE), pageable.getSort());
 
         Long customerId = account.id();
         return ResponseEntity.ok(
-                serviceRequestService.getMyRequests(customerId, status, pageable)
+                serviceRequestService.getMyRequests(customerId, statuses, safe)
         );
     }
 
     // Customer views one of their own requests (404 if it isn't theirs)
     @GetMapping("/my-requests/{id}")
     @PreAuthorize("hasRole('CUSTOMER')")
-    public ResponseEntity<CustomerServiceRequestResponse> getMyRequestById(
+    public ResponseEntity<CustomerRequestDetail> getMyRequestById(
             @AuthenticationPrincipal AuthenticatedAccount account,
             @PathVariable Long id) {
 

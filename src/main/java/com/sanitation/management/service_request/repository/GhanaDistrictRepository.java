@@ -15,9 +15,7 @@ public interface GhanaDistrictRepository
 
     List<GhanaDistrict> findByRegionId(Long regionId);
 
-    Optional<GhanaDistrict> findByNameAndRegionId(
-            String name,
-            Long regionId
-    );
+    List<GhanaDistrict> findByRegionIdOrderByNameAsc(Long regionId);   // add this
 
+    Optional<GhanaDistrict> findByNameAndRegionId(String name, Long regionId);
 }

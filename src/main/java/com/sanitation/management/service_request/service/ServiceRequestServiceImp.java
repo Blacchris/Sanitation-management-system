@@ -23,6 +23,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @NullMarked
@@ -64,25 +65,26 @@ public class ServiceRequestServiceImp
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ServiceRequestSummary> getMyRequests(
-            Long customerId, @Nullable ServiceRequestStatus status, Pageable pageable) {
+    public Page<CustomerRequestSummary> getMyRequests(
+            Long customerId, @Nullable Collection<ServiceRequestStatus> statuses, Pageable pageable) {
 
-        Page<ServiceRequest> page = (status == null)
+        // Filtering and paging happen in the database; the customer id comes from the JWT.
+        Page<ServiceRequest> page = (statuses == null || statuses.isEmpty())
                 ? serviceRequestRepository.findByCustomerId(customerId, pageable)
-                : serviceRequestRepository.findByCustomerIdAndServiceRequestStatus(customerId, status, pageable);
+                : serviceRequestRepository.findByCustomerIdAndServiceRequestStatusIn(customerId, statuses, pageable);
 
-        return page.map(this::toSummary);
+        return page.map(this::toCustomerSummary);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public CustomerServiceRequestResponse getMyRequestById(Long customerId, Long id) {
+    public CustomerRequestDetail getMyRequestById(Long customerId, Long id) {
 
         // Ownership is enforced in the query: someone else's request looks like "not found"
         var serviceRequest = serviceRequestRepository.findByIdAndCustomerId(id, customerId)
                 .orElseThrow(() -> new ServiceRequestNotFoundException("service request not found"));
 
-        return toResponse(serviceRequest);
+        return toCustomerDetail(serviceRequest);
     }
 
 
@@ -122,7 +124,7 @@ public class ServiceRequestServiceImp
         var now = LocalDateTime.now();
         switch (next){
             case REJECTED ->{
-                var   reason = request.rejectionReason() == null?
+                var reason = request.rejectionReason() == null?
                         null : request.rejectionReason().trim();
                 if(reason == null || reason.isBlank()){
                     throw new RejectionReasonRequiredException("rejection reason required");
@@ -221,9 +223,7 @@ public class ServiceRequestServiceImp
     private DistrictResponseDto buildDistrictResponse(GhanaDistrict district) {
         return new DistrictResponseDto(
                 district.getId(),
-                district.getName(),
-                district.getRegion()
-        );
+                district.getName());
     }
 
     private AdminServiceRequestResponse toAdminResponse(ServiceRequest request) {
@@ -270,6 +270,42 @@ public class ServiceRequestServiceImp
                 administrator.getFirstName(),
                 administrator.getLastName(),
                 administrator.getEmail()
+        );
+    }
+
+    private CustomerRequestSummary toCustomerSummary(ServiceRequest r) {
+        var district = r.getDistrict();
+        return new CustomerRequestSummary(
+                r.getId(),
+                r.getServiceType(),
+                r.getServiceRequestStatus(),
+                r.getPreferredDate(),
+                r.getCreatedAt(),
+                district.getName(),
+                district.getRegion().getName(),
+                r.getAddress()
+        );
+    }
+
+    private CustomerRequestDetail toCustomerDetail(ServiceRequest r) {
+        var district = r.getDistrict();
+        var region = district.getRegion();
+        return new CustomerRequestDetail(
+                r.getId(),
+                r.getServiceType(),
+                r.getDescription(),
+                district.getId(),
+                district.getName(),
+                region.getId(),
+                region.getName(),
+                r.getAddress(),
+                r.getPreferredDate(),
+                r.getServiceRequestStatus(),
+                r.getCreatedAt(),
+                r.getUpdatedAt(),
+                r.getDecidedAt(),
+                r.getRejectionReason(),
+                r.getCompletedAt()
         );
     }
 
