@@ -45,6 +45,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        // Paystack calls this without a JWT; the handler verifies the x-paystack-signature HMAC itself
+                        .requestMatchers(HttpMethod.POST, "/api/v1/payment/webhook").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(

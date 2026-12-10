@@ -125,7 +125,6 @@ public Page<ReviewResponseDto> getAllReview(Long customerId, Pageable pageable){
 
     private void checkDuplicate(ServiceRequest serviceRequest){
         if(reviewRepository.existsByServiceRequest_Id(serviceRequest.getId())){
-
             throw  new ReviewAlreadyExistException("duplicate review");
         }
 

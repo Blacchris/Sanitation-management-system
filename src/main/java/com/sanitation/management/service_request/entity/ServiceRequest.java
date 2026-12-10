@@ -58,7 +58,8 @@ public class ServiceRequest {
 
     @Column(name = "service_request_status", nullable = false)
     @Enumerated(EnumType.STRING)
-   private ServiceRequestStatus serviceRequestStatus;
+    @Builder.Default
+    private ServiceRequestStatus serviceRequestStatus = ServiceRequestStatus.PENDING;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "administrator_Id")
