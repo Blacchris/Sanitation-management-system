@@ -2,9 +2,7 @@ package com.sanitation.management.service_quotation.entity;
 
 import com.sanitation.management.service_request.entity.ServiceRequest;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -15,7 +13,9 @@ import java.time.LocalDateTime;
 @Table(name = "service_quotation")
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
+@AllArgsConstructor
 public class ServiceQuotation {
 
     @Id
@@ -32,6 +32,7 @@ public class ServiceQuotation {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private ServiceQuotationStatus status = ServiceQuotationStatus.AWAITING_CUSTOMER_RESPONSE;

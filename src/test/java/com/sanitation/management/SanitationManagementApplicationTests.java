@@ -20,3 +20,4 @@ class SanitationManagementApplicationTests {
     void contextLoads() {
     }
 }
+
