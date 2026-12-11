@@ -15,13 +15,17 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class PaymentInitializationWorker {
+
+    /** After a 401/403 (bad key, blocked IP) stop hammering Paystack, then try again. */
+    private static final Duration PAUSE_AFTER_AUTH_ERROR = Duration.ofMinutes(5);
 
     private final PaystackClient paystackClient;
     private final PaymentRepository paymentRepo;
@@ -30,16 +34,27 @@ public class PaymentInitializationWorker {
     @Value("${paystack.callback-url}")
     private String callbackUrl;
 
-    private final AtomicBoolean paused = new AtomicBoolean(false);
+    private volatile Instant pausedUntil = Instant.EPOCH;
 
     @Scheduled(fixedDelay = 2000)
     public void pull() {
+        if (isPaused()) return;
+
         List<Payment> batch = paymentRepo.findAllByPaymentInitializationStatus(PaymentInitializationStatus.PENDING);
 
         for (Payment p : batch) {
-            if (paused.get()) return;
-            initiatePayment(p);
+            if (isPaused()) return;
+            try {
+                initiatePayment(p);
+            } catch (Exception ex) {
+                // One bad payment must never stop the others from being processed.
+                log.error("Unexpected error initializing payment {}", p.getReference(), ex);
+            }
         }
+    }
+
+    private boolean isPaused() {
+        return Instant.now().isBefore(pausedUntil);
     }
 
     private void initiatePayment(Payment payment) {
@@ -69,7 +84,8 @@ public class PaymentInitializationWorker {
             PaystackErrorResponse err = displayLogs(ex);
 
             if (ex.getStatusCode().value() == 401 || ex.getStatusCode().value() == 403) {
-                paused.compareAndExchange(false, true);
+                pausedUntil = Instant.now().plus(PAUSE_AFTER_AUTH_ERROR);
+                log.error("Paystack rejected our credentials; pausing initialization for {}", PAUSE_AFTER_AUTH_ERROR);
             }
             //TODO: I need an endpoint for admins to resolve clients invalid credentials like emails, reference, amount
             else if (ex.getStatusCode().value() == 400) {
@@ -91,16 +107,23 @@ public class PaymentInitializationWorker {
 
 
     private PaystackErrorResponse displayLogs(RestClientResponseException ex) {
-        PaystackErrorResponse error = objectMapper.readValue(
-                        ex.getResponseBodyAsString(),
-                        PaystackErrorResponse.class
-                );
-
         log.error("Status: {}", ex.getStatusCode().value());
+
+        PaystackErrorResponse error;
+        try {
+            error = objectMapper.readValue(ex.getResponseBodyAsString(), PaystackErrorResponse.class);
+        } catch (Exception parseFailure) {
+            // e.g. a 502 HTML page from a gateway in front of Paystack
+            log.error("Paystack error body was not JSON: {}", ex.getResponseBodyAsString());
+            return new PaystackErrorResponse(false, "Unreadable error response from Paystack", null, null, null, null);
+        }
+
         log.error("Message: {}", error.message());
         log.error("Type: {}", error.type());
         log.error("Code: {}", error.code());
-        log.error("Next step: {}", error.meta().nextStep());
+        if (error.meta() != null) {
+            log.error("Next step: {}", error.meta().nextStep());
+        }
 
         return error;
     }

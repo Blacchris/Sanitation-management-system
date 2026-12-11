@@ -1,15 +1,15 @@
 package com.sanitation.management.payment.service;
 
 
+import com.sanitation.management.common.exception.InvalidResourceStateException;
 import com.sanitation.management.common.exception.PaymentNotFoundException;
+import com.sanitation.management.common.exception.ResourceNotFoundException;
 import com.sanitation.management.customer.entity.Customer;
 import com.sanitation.management.customer.repository.CustomerRepository;
-import com.sanitation.management.notification.entity.Notification;
-import com.sanitation.management.notification.entity.NotificationStatus;
-import com.sanitation.management.notification.repository.NotificationRepository;
 import com.sanitation.management.payment.dto.*;
 import com.sanitation.management.payment.entity.Payment;
 import com.sanitation.management.payment.entity.PaymentAmountUtils;
+import com.sanitation.management.payment.entity.PaymentInitializationStatus;
 import com.sanitation.management.payment.entity.PaymentStatus;
 import com.sanitation.management.payment.repository.PaymentRepository;
 import com.sanitation.management.service_quotation.entity.ServiceQuotation;
@@ -23,7 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -35,7 +35,7 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -48,48 +48,60 @@ public class PaymentService {
     private final PaymentRepository paymentRepo;
     private final CustomerRepository customerRepo;
     private final ObjectMapper objectMapper;
-    private final NotificationRepository notificationRepo;
+    private final PaystackClient paystackClient;
+    private final PaymentSettlementService settlement;
 
-    @Value("${paystack.secret-key}")
-    private String secretKey;
+    /**
+     * Key used to check webhook signatures. Defaults to the secret key. If your Paystack dashboard's
+     * API configuration page shows a separate webhook signing secret, set paystack.webhook-secret to it.
+     */
+    @Value("${paystack.webhook-secret:${paystack.secret-key}}")
+    private String webhookSecret;
 
 
     public InitiatePaymentResponse initiatePayment(long customerId, PaymentRequestDTO req) {
 
         Customer customer = customerRepo.findById(customerId)
-                .orElseThrow(() -> new RuntimeException("Customer with this id: " + customerId + " cannot be found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Customer", customerId));
 
-        ServiceRequest serviceRequest = serviceRequestRepo.findById(req.getServiceRequestId())
-                .orElseThrow(() -> new RuntimeException("Service Request with Id: " + req.getServiceRequestId() + " not found"));
-
-        //TODO i need to handle concurrency here (Race condition) check-then-act
-        if (paymentRepo.existsByCustomer_IdAndServiceRequest_IdAndPaymentStatusIn(
-                customerId,
-                req.getServiceRequestId(),
-                List.of(PaymentStatus.PENDING, PaymentStatus.SUCCESS)
-        )) {
-            throw new IllegalStateException(
-                    "Payment already initiated or payment completed"
-            );
-        }
-
-        if (!Objects.equals(serviceRequest.getCustomer().getId(), customerId)) {
-            throw new RuntimeException("Service request with id: " + serviceRequest.getId() + " does not belong to this customer with id: " + customerId);
-        }
+        // Ownership is part of the query: someone else's request looks exactly like a missing one.
+        ServiceRequest serviceRequest = serviceRequestRepo.findByIdAndCustomerId(req.getServiceRequestId(), customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Service request", req.getServiceRequestId()));
 
         if (serviceRequest.getServiceRequestStatus() != ServiceRequestStatus.COMPLETED) {
-            throw new RuntimeException("Service Request with Id: " + req.getServiceRequestId() + " is not completed, Service must be completed before payment");
+            throw new InvalidResourceStateException("This service must be completed before you can pay for it.");
         }
 
-        ServiceQuotation serviceQuotation = serviceQuotationRepo.findById(req.getServiceQuotationId())
-                .orElseThrow(() -> new RuntimeException("Service Quotation with Id: " + req.getServiceQuotationId() + " not found"));
-
-        if (!Objects.equals(serviceQuotation.getServiceRequest().getId(), serviceRequest.getId())) {
-            throw new RuntimeException("Quotation with id: " + serviceQuotation.getId() + " does not belong to this service request");
-        }
+        ServiceQuotation serviceQuotation = serviceQuotationRepo.findByServiceRequest(serviceRequest)
+                .orElseThrow(() -> new ResourceNotFoundException("Quotation for service request", serviceRequest.getId()));
 
         if (serviceQuotation.getStatus() != ServiceQuotationStatus.ACCEPTED) {
-            throw new RuntimeException("Only accepted quotations can be paid");
+            throw new InvalidResourceStateException("Only an accepted quotation can be paid.");
+        }
+
+        // Already paid?
+        if (paymentRepo.existsByCustomer_IdAndServiceRequest_IdAndPaymentStatusIn(
+                customerId, req.getServiceRequestId(), List.of(PaymentStatus.SUCCESS))) {
+            throw new InvalidResourceStateException("This service has already been paid for.");
+        }
+
+        // An earlier attempt that is still open: ask Paystack what became of it before deciding anything.
+        //TODO i need to handle concurrency here (Race condition) check-then-act
+        Optional<Payment> open = paymentRepo
+                .findFirstByCustomer_IdAndServiceRequest_IdAndPaymentStatusOrderByCreatedAtDesc(
+                        customerId, req.getServiceRequestId(), PaymentStatus.PENDING);
+
+        if (open.isPresent()) {
+            Payment current = reconcile(open.get());
+
+            if (current.getPaymentStatus() == PaymentStatus.SUCCESS) {
+                throw new InvalidResourceStateException("This service has already been paid for.");
+            }
+            if (current.getPaymentStatus() == PaymentStatus.PENDING) {
+                // Still genuinely open: resume the same checkout instead of creating a second payment.
+                return new InitiatePaymentResponse(current.getReference());
+            }
+            // FAILED or ABANDONED: that attempt is over, fall through and start a fresh one.
         }
 
         BigDecimal amount = serviceQuotation.getAmount();
@@ -112,18 +124,23 @@ public class PaymentService {
 
     public PaymentStatusResponse paymentStatus(long customerId, String reference) {
 
-        Payment payment = paymentRepo.findByReferenceAndCustomerId(reference,customerId)
+        Payment payment = paymentRepo.findByReferenceAndCustomerId(reference, customerId)
                 .orElseThrow(() -> new PaymentNotFoundException("Payment initiation not found"));
+
+        // Do not wait for the webhook: if it is late or lost, this is what lets the app learn the outcome.
+        payment = reconcile(payment);
+
+        String reason = payment.getFailureReason() != null ? payment.getFailureReason() : payment.getErrorMessage();
 
         return new PaymentStatusResponse(
                 reference,
                 payment.getPaymentInitializationStatus(),
+                payment.getPaymentStatus(),
                 payment.getAuthorizationUrl(),
-                payment.getFailureReason()
+                reason
         );
     }
 
-    @Transactional
     public void handleWebhook(String rawBody, String signature) {
 
         if (signature == null || !validSignature(rawBody, signature)) {
@@ -131,45 +148,50 @@ public class PaymentService {
         }
 
         PaystackWebhookEvent event = parse(rawBody);
-        if (!"charge.success".equals(event.event())) return;
+        if (!"charge.success".equals(event.event()) || event.data() == null) return;
 
         WebhookData data = event.data();
+        settlement.settle(data.reference(), data);
+    }
 
-        Payment p = paymentRepo.findByReference(data.reference()).orElse(null);
-        if (p == null) {
-            log.warn("Webhook for unknown reference {}", data.reference()); return;
+    /**
+     * Brings a PENDING payment up to date by asking Paystack directly. Runs outside any DB transaction on purpose:
+     * we never hold a connection or a row lock while waiting on a network call.
+     */
+    private Payment reconcile(Payment payment) {
+
+        if (payment.getPaymentStatus() != PaymentStatus.PENDING) return payment;
+
+        if (payment.getPaymentInitializationStatus() == PaymentInitializationStatus.FAILED) {
+            // Paystack rejected the initialization: this payment can never be paid.
+            settlement.close(payment.getReference(), PaymentStatus.FAILED, payment.getErrorMessage());
+            return reload(payment);
         }
 
-        if (p.getPaymentStatus() == PaymentStatus.SUCCESS) return;   // duplicate delivery
-
-        if (!"success".equals(data.status())
-                || p.getAmount() != data.amount()
-                || !p.getCurrency().equals(data.currency())) {
-            log.error("Webhook mismatch for {}: {}", data.reference(), data);
-            return;                                           // don't mark paid
+        if (payment.getPaymentInitializationStatus() != PaymentInitializationStatus.INITIALIZED) {
+            return payment;   // the worker has not sent it to Paystack yet; nothing to verify
         }
 
-        p.setPaymentStatus(PaymentStatus.SUCCESS);
-        p.setGatewayTransactionId(String.valueOf(data.id()));
-        p.setMethod(data.channel());
-        p.setPaidAt(data.paidAt().toLocalDateTime());
+        try {
+            VerifyResponse res = paystackClient.verify(payment.getReference());
+            if (res != null && res.data() != null) {
+                settlement.settle(payment.getReference(), res.data());
+            }
+        } catch (RestClientException ex) {
+            log.warn("Could not verify {} with Paystack: {}", payment.getReference(), ex.getMessage());
+        }
 
-        Notification notification = Notification.builder()
-                .customer(p.getCustomer())
-                .serviceRequest(p.getServiceRequest())
-                .serviceQuotation(p.getServiceQuotation())
-                .payment(p)
-                .notificationStatus(NotificationStatus.PAYMENT_RECEIVED)
-                .title("Payment Successful")
-                .message("Your payment has been received successfully. Your service request is now confirmed. Thank you for choosing our service.")
-                .build();
-        notificationRepo.save(notification);
+        return reload(payment);
+    }
+
+    private Payment reload(Payment payment) {
+        return paymentRepo.findByReference(payment.getReference()).orElse(payment);
     }
 
     private boolean validSignature(String rawBody, String signature) {
         try {
             Mac mac = Mac.getInstance("HmacSHA512");
-            mac.init(new SecretKeySpec(secretKey.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
+            mac.init(new SecretKeySpec(webhookSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA512"));
             String expected = HexFormat.of().formatHex(mac.doFinal(rawBody.getBytes(StandardCharsets.UTF_8)));
             return MessageDigest.isEqual(
                     expected.getBytes(StandardCharsets.UTF_8),

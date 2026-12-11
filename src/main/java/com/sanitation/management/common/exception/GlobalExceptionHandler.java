@@ -170,6 +170,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(ApiError.of(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), Map.of()));
     }
 
+    @ExceptionHandler(PaymentNotFoundException.class)
+    public ResponseEntity<ApiError> handlePaymentNotFound(PaymentNotFoundException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), Map.of()));
+    }
+
     // Wrong state for the action (already accepted/rejected, request not pending, ...). The message is written for the user.
     @ExceptionHandler(InvalidResourceStateException.class)
     public ResponseEntity<ApiError> handleInvalidResourceState(InvalidResourceStateException ex, HttpServletRequest request) {

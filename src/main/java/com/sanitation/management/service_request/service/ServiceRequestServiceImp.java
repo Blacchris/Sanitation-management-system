@@ -7,6 +7,11 @@ import com.sanitation.management.admin.repository.AdministratorRepository;
 import com.sanitation.management.common.exception.*;
 import com.sanitation.management.customer.entity.Customer;
 import com.sanitation.management.customer.repository.CustomerRepository;
+import com.sanitation.management.notification.entity.Notification;
+import com.sanitation.management.notification.entity.NotificationStatus;
+import com.sanitation.management.notification.repository.NotificationRepository;
+import com.sanitation.management.payment.entity.PaymentStatus;
+import com.sanitation.management.payment.repository.PaymentRepository;
 import com.sanitation.management.service_quotation.repository.ServiceQuotationRepository;
 import com.sanitation.management.service_request.dto.*;
 import com.sanitation.management.service_request.entity.GhanaDistrict;
@@ -39,6 +44,8 @@ public class ServiceRequestServiceImp
     private final ServiceQuotationRepository quotationRepository;
     private final AdministratorRepository administratorRepository;
     private final GhanaRegionRepository ghanaRegionRepository;
+    private final NotificationRepository notificationRepository;
+    private final PaymentRepository paymentRepository;
 
     @Override
     public CustomerServiceRequestResponse createServiceRequest(Long customerId, CreateServiceRequestDto request) {
@@ -84,7 +91,10 @@ public class ServiceRequestServiceImp
         var serviceRequest = serviceRequestRepository.findByIdAndCustomerId(id, customerId)
                 .orElseThrow(() -> new ServiceRequestNotFoundException("service request not found"));
 
-        return toCustomerDetail(serviceRequest);
+        boolean paid = paymentRepository.existsByCustomer_IdAndServiceRequest_IdAndPaymentStatusIn(
+                customerId, id, List.of(PaymentStatus.SUCCESS));
+
+        return toCustomerDetail(serviceRequest, paid);
     }
 
 
@@ -134,7 +144,20 @@ public class ServiceRequestServiceImp
                 serviceRequest.setDecidedAt(now);
             }
             case IN_PROGRESS -> {}
-            case COMPLETED -> serviceRequest.setCompletedAt(now);
+            case COMPLETED -> {
+                serviceRequest.setCompletedAt(now);
+
+                // Same transaction as the status change: either both are saved or neither is.
+                var notification = Notification.builder()
+                        .customer(serviceRequest.getCustomer())
+                        .serviceRequest(serviceRequest)
+                        .notificationStatus(NotificationStatus.COLLECTION_COMPLETED)
+                        .title("Service Completed")
+                        .message("Your service request #" + serviceRequest.getId()
+                                + " has been completed. You can now pay for the service.");
+                quotationRepository.findByServiceRequest(serviceRequest).ifPresent(notification::serviceQuotation);
+                notificationRepository.save(notification.build());
+            }
 
             default -> throw new InvalidServiceRequestException("status cannot be found here");
         }
@@ -287,7 +310,7 @@ public class ServiceRequestServiceImp
         );
     }
 
-    private CustomerRequestDetail toCustomerDetail(ServiceRequest r) {
+    private CustomerRequestDetail toCustomerDetail(ServiceRequest r, boolean paid) {
         var district = r.getDistrict();
         var region = district.getRegion();
         return new CustomerRequestDetail(
@@ -305,7 +328,8 @@ public class ServiceRequestServiceImp
                 r.getUpdatedAt(),
                 r.getDecidedAt(),
                 r.getRejectionReason(),
-                r.getCompletedAt()
+                r.getCompletedAt(),
+                paid
         );
     }
 

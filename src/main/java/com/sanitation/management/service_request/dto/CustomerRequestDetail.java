@@ -21,6 +21,7 @@ public record CustomerRequestDetail(
         LocalDateTime updatedAt,
         LocalDateTime decidedAt,
         String rejectionReason,
-        LocalDateTime completedAt
+        LocalDateTime completedAt,
+        boolean paid
 ) {
 }

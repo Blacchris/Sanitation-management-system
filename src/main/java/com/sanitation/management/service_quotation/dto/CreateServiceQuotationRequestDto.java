@@ -7,7 +7,11 @@ import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 
-public record CreateServiceQuotationRequestDto(@NotNull Long serviceRequestId,
-                                               @NotNull @Positive @Digits(integer = 8, fraction = 2) BigDecimal amount,
-                                               @Size(max = 1000) String description) {
+public record CreateServiceQuotationRequestDto(
+        @NotNull Long serviceRequestId,
+        @NotNull @Positive @Digits(integer = 8, fraction = 2)
+        BigDecimal amount,
+        @Size(max = 1000)
+        String description
+) {
 }
