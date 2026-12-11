@@ -22,6 +22,9 @@ import com.sanitation.management.service_request.repository.GhanaRegionRepositor
 import com.sanitation.management.service_request.repository.ServiceRequestRepository;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import com.sanitation.management.review.dto.ReviewResponseDto;
+import com.sanitation.management.review.repository.ReviewRepository;
+import com.sanitation.management.review.service.ReviewService;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -46,6 +49,7 @@ public class ServiceRequestServiceImp
     private final GhanaRegionRepository ghanaRegionRepository;
     private final NotificationRepository notificationRepository;
     private final PaymentRepository paymentRepository;
+    private final ReviewRepository reviewRepository;
 
     @Override
     public CustomerServiceRequestResponse createServiceRequest(Long customerId, CreateServiceRequestDto request) {
@@ -94,7 +98,9 @@ public class ServiceRequestServiceImp
         boolean paid = paymentRepository.existsByCustomer_IdAndServiceRequest_IdAndPaymentStatusIn(
                 customerId, id, List.of(PaymentStatus.SUCCESS));
 
-        return toCustomerDetail(serviceRequest, paid);
+        var review = reviewRepository.findByServiceRequest_Id(id).map(ReviewService::toResponse).orElse(null);
+
+        return toCustomerDetail(serviceRequest, paid, review);
     }
 
 
@@ -310,7 +316,7 @@ public class ServiceRequestServiceImp
         );
     }
 
-    private CustomerRequestDetail toCustomerDetail(ServiceRequest r, boolean paid) {
+    private CustomerRequestDetail toCustomerDetail(ServiceRequest r, boolean paid, ReviewResponseDto review) {
         var district = r.getDistrict();
         var region = district.getRegion();
         return new CustomerRequestDetail(
@@ -328,8 +334,10 @@ public class ServiceRequestServiceImp
                 r.getUpdatedAt(),
                 r.getDecidedAt(),
                 r.getRejectionReason(),
+                r.getRejectedBy(),
                 r.getCompletedAt(),
-                paid
+                paid,
+                review
         );
     }
 

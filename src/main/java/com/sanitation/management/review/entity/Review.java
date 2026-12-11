@@ -33,7 +33,7 @@ public class Review {
     @Column(name = "rating", nullable = false)
     private Integer rating;
 
-    @Column(name = "comment")
+    @Column(name = "comment", length = 500)
     private String comment;
 
     @OneToOne(fetch = FetchType.LAZY,optional = false)

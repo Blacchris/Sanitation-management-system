@@ -9,20 +9,16 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-
 @Repository
-public interface ReviewRepository extends JpaRepository<Review,Long> {
+public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     boolean existsByServiceRequest_Id(Long serviceRequestId);
 
+    Optional<Review> findByServiceRequest_Id(Long serviceRequestId);
+
     Page<Review> findByServiceRequest_Customer_Id(Long customerId, Pageable pageable);
 
-    @EntityGraph(attributePaths = {
-            "serviceRequest",
-            "serviceRequest.customer"
-    })
-    Optional<Review> findWithDetailsById(Long id);
-
-
-
+    // Ownership is part of the query: someone else's review looks like one that doesn't exist.
+    @EntityGraph(attributePaths = {"serviceRequest", "serviceRequest.customer"})
+    Optional<Review> findByIdAndServiceRequest_Customer_Id(Long id, Long customerId);
 }
